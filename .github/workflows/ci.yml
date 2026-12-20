@@ -38,6 +38,7 @@ jobs:
       - name: Security regression checks
         run: |
           psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f tests/db_security_v36_test.sql
+          psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f tests/db_feedback_test.sql
           node tests/safe-page-fetch-test.mjs
           node tests/private-photo-test.mjs
           node tests/photo-stage-test.mjs
@@ -63,7 +64,7 @@ jobs:
             done
             curl -s --max-time 2 "http://127.0.0.1:$port/" -o /dev/null
           done
-          for test in editor home templates share vercel legal split ai; do
+          for test in editor home templates share vercel legal split ai feedback; do
             node "tests/$test-test.js" ./shots
           done
           node tests/demo-test.js
