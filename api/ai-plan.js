@@ -10,6 +10,7 @@
 // 執行時間上限 60 秒：設在 vercel.json 的 functions。
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { handleAiPlan } from '../lib/ai-plan.js';
+import { safePageFetch } from '../lib/safe-page-fetch.js';
 
 const lookup = async host => (await dnsLookup(host, { all: true, verbatim: true })).map(a => a.address);
 
@@ -27,6 +28,7 @@ export async function POST(request) {
       OPENAI_API_KEY: process.env.OPENAI_API_KEY,
       OPENAI_MODEL: process.env.OPENAI_MODEL
     },
-    lookup
+    lookup,
+    pageFetch: safePageFetch
   });
 }
