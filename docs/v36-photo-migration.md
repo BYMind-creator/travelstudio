@@ -20,3 +20,9 @@
 ## 離線資料復原
 待同步操作存於 ts-editor-outbox IndexedDB，依帳號與行程區隔。重開相同行程且仍有權限時恢復；清除瀏覽器資料會遺失未同步操作。
 目前只有 add_memo、duplicate_item、toggle_stamp、add_day 具交易收據保障。其他操作、跨分頁競爭、失敗操作的匯出／修復介面仍需補齊。不得把本機佇列當成伺服器備份。
+
+## 本機搬移工具（Phase 3）
+先執行 `node scripts/plan-private-photo-migration.mjs inventory.json > plan.json`，再執行 `node scripts/stage-private-photo-migration.mjs plan.json exported-photos staging-directory`。工具驗證 SHA-256，拒絕覆蓋不同內容，不刪除來源，不連線 Supabase。管理員仍須在測試環境完成上傳、資料庫條件更新、分享相容性驗證與回復演練。
+
+## 離線復原更新
+26 種操作已有交易收據。Web Locks 可用時跨分頁序列化；不可用時採本頁序列化及 IndexedDB 原子更新，跨分頁送出順序仍未保證。TS_OUTBOX.exportPending() 可匯出、retry() 可重試、discard(id) 可明確捨棄指定待同步操作；目前為工程接口，尚無使用者復原 UI。匯出檔可能包含私人資料，勿公開。
