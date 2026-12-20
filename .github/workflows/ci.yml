@@ -40,9 +40,11 @@ jobs:
           set -euo pipefail
           mkdir -p shots
           find api lib functions web/assets tests -type f \( -name '*.js' -o -name '*.mjs' \) ! -path '*/vendor/*' -print0 | xargs -0 -n1 node --check
-          # Legacy browser tests invoke su postgres; give only that test command access.
-          # The database and mock services are isolated on this disposable runner.
-          sudo python3 -c 'import sys'
+          # Existing browser tests use su postgres; route only this legacy command through runner sudo.
+          mkdir -p "$RUNNER_TEMP/ts-bin"
+          printf '%s\n' '#!/bin/bash' 'if [[ "$#" == 3 && "$1" == postgres && "$2" == -c ]]; then exec sudo -u postgres bash -c "$3"; fi' 'exit 64' > "$RUNNER_TEMP/ts-bin/su"
+          chmod +x "$RUNNER_TEMP/ts-bin/su"
+          export PATH="$RUNNER_TEMP/ts-bin:$PATH"
           python tests/shim.py web 8770 tse2e > /tmp/ts-shim.log 2>&1 &
           shim_pid=$!
           node tests/fn-server.mjs . 8771 http://127.0.0.1:8770 > /tmp/ts-functions.log 2>&1 &
