@@ -390,3 +390,6 @@ dialog.dlg::backdrop{background:rgba(48,42,37,.45)}
 .sp-th .sw i{width:9px;height:9px;border-radius:50%}
 .sp-th:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .sp-th:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+
+.visit .vu{color:var(--soft);font-style:italic}
+.visit .xp{display:inline-flex;gap:3px;align-items:center;color:var(--ink)}
