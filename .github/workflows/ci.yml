@@ -39,6 +39,7 @@ jobs:
         run: |
           psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f tests/db_security_v36_test.sql
           node tests/safe-page-fetch-test.mjs
+          node tests/private-photo-test.mjs
       - name: Syntax and regression checks
         run: |
           set -euo pipefail
