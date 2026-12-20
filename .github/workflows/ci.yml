@@ -35,6 +35,10 @@ jobs:
           for f in supabase/migrations/*.sql; do
             psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f "$f"
           done
+      - name: Security regression checks
+        run: |
+          psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f tests/db_security_v36_test.sql
+          node tests/safe-page-fetch-test.mjs
       - name: Syntax and regression checks
         run: |
           set -euo pipefail
