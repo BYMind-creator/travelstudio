@@ -199,6 +199,12 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   await p.press('.pc:has-text("TOPKART") .memo-add input', 'Enter');
   await p.waitForSelector('#sync.offline');
   ok(true, '9 離線時顯示離線、修改排隊');
+  const persisted = await p.evaluate(async () => {
+    const db = await new Promise((resolve,reject) => { const r=indexedDB.open('ts-editor-outbox',1); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+    try { return await new Promise((resolve,reject) => { const r=db.transaction('queues').objectStore('queues').getAll(); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); }); }
+    finally { db.close(); }
+  });
+  ok(persisted.flat().some(op => op.name === 'add_memo' && op.args.p_body === '離線時寫的'), '9 離線備忘已持久化到 IndexedDB');
   await p.context().setOffline(false);
   await p.waitForSelector('.pc:has-text("TOPKART") .memo .row:has-text("離線時寫的")', { timeout: 8000 });
   ok(await p.locator('#sync.saved').count() === 1, '9 恢復連線自動送出');
