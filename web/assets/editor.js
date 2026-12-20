@@ -197,8 +197,17 @@ async function flushQueueLocked() {
   const scope = queueScope;
   try {
     while (queue.length && session && scope === session.user.id + ':' + tripId) {
-      const op = queue[0]; setSync('saving');
-      try { await sendOperation(op); }
+      const op = queue[0];
+      if (op.conflict?.length) { setSync('conflict'); return; }
+      setSync('saving');
+      try {
+        const result = await sendOperation(op);
+        if (result?.conflicts?.length) {
+          await updateQueue(scope,list => list.map(x => x.id === op.id ? {...x, conflict:result.conflicts} : x));
+          setSync('conflict'); toast(lang === 'zh' ? '離線修改有衝突，請先匯出待同步資料。' : 'Offline edit conflict. Export pending edits before resolving.');
+          return;
+        }
+      }
       catch(e) { setSync('offline'); toast(errMsg(e)); return; }
       await updateQueue(scope,list => list.filter(x => x.id !== op.id));
     }
@@ -332,7 +341,7 @@ function render() {
   if (window.TS_LEDGER) window.TS_LEDGER.render();   // 帳本（v32）
   document.querySelectorAll('[data-i]').forEach(el => { const v = t(el.dataset.i); if (typeof v === 'string') el.textContent = v; });
   document.querySelectorAll('[data-i-label]').forEach(el => el.setAttribute('aria-label', t(el.dataset.iLabel)));
-  setSync(queue.length ? 'offline' : syncState);
+  setSync(queue.some(op => op.conflict?.length) ? 'conflict' : queue.length ? 'offline' : syncState);
 }
 function renderRail() {
   const u = session && session.user, email = u && !u.is_anonymous ? (u.email || (u.phone ? '••• ' + String(u.phone).slice(-4) : '')) : '';
