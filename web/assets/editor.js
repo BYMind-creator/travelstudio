@@ -78,6 +78,8 @@ function setSync(s) {
   syncState = s;
   const el = $('sync'); if (!el) return;
   el.className = 'sync ' + s;
+  el.tabIndex = queue.length ? 0 : -1;
+  if (queue.length) el.title = lang === 'zh' ? '開啟待同步資料復原' : 'Open pending edit recovery'; else el.removeAttribute('title');
   el.innerHTML = `<i></i>${t('sync')[s]}${queue.length && s === 'offline' ? ` · ${queue.length}` : ''}`;
 }
 
@@ -234,6 +236,36 @@ window.TS_OUTBOX = {
     });
   }
 };
+// Recovery is accessible from the existing sync indicator; normal layout stays unchanged.
+async function openOutboxRecovery() {
+  if (!session || !canEdit()) return;
+  const snapshot = JSON.parse(await window.TS_OUTBOX.exportPending());
+  if (!snapshot.operations.length) return;
+  let dlg = document.getElementById('outboxRecovery');
+  if (!dlg) {
+    dlg = document.createElement('dialog'); dlg.id = 'outboxRecovery'; dlg.className = 'dlg';
+    dlg.setAttribute('aria-labelledby','outboxRecoveryTitle'); document.body.appendChild(dlg);
+  }
+  const zh = lang === 'zh';
+  dlg.innerHTML = '<div class="dlg-h"><h2 id="outboxRecoveryTitle">'+(zh?'待同步資料':'Pending edits')+'</h2></div><div class="dlg-b"><p class="hint">'+(zh?'先匯出備份，再處理衝突。捨棄不會撤銷已送達伺服器的修改。':'Export a backup before resolving conflicts. Discard does not undo changes already received by the server.')+'</p><div id="outboxRows"></div></div><div class="dlg-f"><button type="button" data-recovery="close" class="bl">'+(zh?'關閉':'Close')+'</button><button type="button" data-recovery="export" class="bl">'+(zh?'匯出備份':'Export backup')+'</button><button type="button" data-recovery="retry" class="pri">'+(zh?'重試':'Retry')+'</button></div>';
+  for (const op of snapshot.operations) {
+    const row = document.createElement('div'); row.className='row2';
+    const label=document.createElement('span'); label.textContent=op.name+(op.conflict?.length?' — '+(zh?'欄位衝突':'Conflict'):'');
+    const button=document.createElement('button'); button.type='button'; button.className='bl'; button.textContent=zh?'捨棄':'Discard';
+    button.onclick=async()=>{ if(!window.confirm(zh?'確定捨棄這筆待同步操作？':'Discard this pending operation?'))return; await window.TS_OUTBOX.discard(op.id); dlg.close(); await openOutboxRecovery(); };
+    row.append(label,button); dlg.querySelector('#outboxRows').append(row);
+  }
+  dlg.querySelector('[data-recovery=close]').onclick=()=>dlg.close();
+  dlg.querySelector('[data-recovery=retry]').onclick=()=>{dlg.close();flushQueue();};
+  dlg.querySelector('[data-recovery=export]').onclick=async()=>{
+    const json=await window.TS_OUTBOX.exportPending();
+    const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='travelstudio-pending-edits.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  dlg.showModal();
+}
+document.addEventListener('click',e=>{if(e.target.closest('#sync')&&queue.length)openOutboxRecovery().catch(e=>toast(errMsg(e)));});
+document.addEventListener('keydown',e=>{if(e.target.id==='sync'&&['Enter',' '].includes(e.key)&&queue.length){e.preventDefault();openOutboxRecovery().catch(e=>toast(errMsg(e)));}});
 window.addEventListener('offline', () => setSync('offline'));
 window.addEventListener('beforeunload', e => { if (queue.length) { e.preventDefault(); e.returnValue = ''; } });
 
