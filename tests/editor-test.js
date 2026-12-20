@@ -33,8 +33,8 @@ async function pageAs(browser, u, url, opts) {
   }
   await ctx.addInitScript(() => localStorage.setItem('ts-lang', 'zh'));
   const page = await ctx.newPage();
-  page.errors = [];
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|realtime|websocket|ERR_NAME|ERR_TUNNEL|404/i.test(m.text())) page.errors.push(m.text()); });
+  page.errors = []; page.expectedOffline = false;
+  page.on('console', m => { if (m.type() === 'error' && !(page.expectedOffline && /net::ERR_INTERNET_DISCONNECTED/.test(m.text())) && !/fonts\.g|realtime|websocket|ERR_NAME|ERR_TUNNEL|404/i.test(m.text())) page.errors.push(m.text()); });
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
   await page.goto(BASE + url);
   await page.waitForSelector('#skel[hidden], #fatal:not([hidden])', { state: 'attached', timeout: 10000 });
@@ -193,6 +193,7 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   ok(true, '8 刪除一天');
 
   // ---------- 9. 離線排隊 ----------
+  p.expectedOffline = true;
   await p.context().setOffline(true);
   await p.fill('.pc:has-text("TOPKART") .memo-add input', '離線時寫的');
   await p.press('.pc:has-text("TOPKART") .memo-add input', 'Enter');
@@ -201,6 +202,7 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   await p.context().setOffline(false);
   await p.waitForSelector('.pc:has-text("TOPKART") .memo .row:has-text("離線時寫的")', { timeout: 8000 });
   ok(await p.locator('#sync.saved').count() === 1, '9 恢復連線自動送出');
+  p.expectedOffline = false;
 
   // ---------- 10. 分享設定：公開需同意 ----------
   await p.click('#rail [data-act=share]');
