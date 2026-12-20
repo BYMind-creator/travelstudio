@@ -4,7 +4,7 @@ import base64, json, os, sys, threading, mimetypes, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import psycopg2
 
-WEB = sys.argv[1]; PORT = int(sys.argv[2]); DB = sys.argv[3]
+WEB = os.path.abspath(sys.argv[1]); PORT = int(sys.argv[2]); DB = sys.argv[3]
 STORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'storage'); os.makedirs(STORE, exist_ok=True)
 ANON_KEY = 'test-anon-key'
 lock = threading.Lock()
@@ -56,6 +56,9 @@ class H(BaseHTTPRequestHandler):
             for k, v in body.items():
                 if k not in names: return self.send(404, {'message': f'unknown arg {k}', 'code': 'PGRST202'})
                 ty = types[names.index(k)]
+                if isinstance(v, list) and ty.endswith('[]'):   # JSON 陣列 → 資料庫陣列（PostgREST 也是這樣轉）
+                    parts.append(f"{k} => (select coalesce(array_agg(e order by o), '{{}}') from jsonb_array_elements_text(%s::jsonb) with ordinality as t(e, o))::{ty}")
+                    vals.append(json.dumps(v)); continue
                 parts.append(f'{k} => %s::{ty}')
                 vals.append(None if v is None else (json.dumps(v) if ty in ('jsonb', 'json') else (str(v).lower() if isinstance(v, bool) else str(v))))
             call = f"public.{fn}({', '.join(parts)})"
@@ -124,7 +127,7 @@ class H(BaseHTTPRequestHandler):
         path = u.path if u.path != '/' else '/index.html'
         fp404 = os.path.join(WEB, '404.html')
         if path == '/assets/config.js':
-            return self.send(200, f"window.TS_CONFIG={{SUPABASE_URL:'http://127.0.0.1:{PORT}',SUPABASE_ANON_KEY:'{ANON_KEY}',EDITOR_PATH:'editor.html',CONTACT_EMAIL:'t@example.com',TURNSTILE_SITE_KEY:'',STATS_DEFAULT_CHECKED:false,AUTH_PROVIDERS:['google','apple','line','sms','email'],LINE_PROVIDER_ID:'custom:line'}};".encode(), 'application/javascript')
+            return self.send(200, f"window.TS_CONFIG={{SUPABASE_URL:'http://127.0.0.1:{PORT}',SUPABASE_ANON_KEY:'{ANON_KEY}',EDITOR_PATH:'editor.html',CONTACT_EMAIL:'t@example.com',TURNSTILE_SITE_KEY:'',STATS_DEFAULT_CHECKED:false,AUTH_PROVIDERS:['google','apple','line','sms','email'],LINE_PROVIDER_ID:'custom:line',AI_PROVIDERS:['anthropic']}};".encode(), 'application/javascript')
         fp = os.path.normpath(os.path.join(WEB, path.lstrip('/')))
         if not fp.startswith(os.path.abspath(WEB)) or not os.path.isfile(fp): return self.send(404, open(fp404, 'rb').read(), 'text/html')
         ct = mimetypes.guess_type(fp)[0] or 'application/octet-stream'

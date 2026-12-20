@@ -39,7 +39,7 @@ const PENDING = 'ts-pending';
 
 /* ---------- 狀態 ---------- */
 let session = null, consented = false, termsVersion = '', trips = [], members = [], cities = [];
-let exploreOn = false, publicList = [], sortBy = 'likes', loaded = false, destSel = null;
+let aiOn = false, aiMode = 'waitlist', aiFree = 1, aiQuota = null, aiReqId = null, exploreOn = false, publicList = [], sortBy = 'likes', loaded = false, destSel = null, templates = [], tplPick = null;
 const isFull = () => !!(session && !session.user.is_anonymous);
 const isAnon = () => !!(session && session.user.is_anonymous);
 const SH = window.TS_SHARE;
@@ -69,6 +69,7 @@ async function loadFlags() {
   const { data } = await sb.from('feature_flags').select('key,enabled,value');
   (data || []).forEach(f => {
     if (f.key === 'explore') exploreOn = !!f.enabled;
+    if (f.key === 'ai_planner') { aiOn = !!f.enabled; aiMode = (f.value && f.value.mode) || 'waitlist'; aiFree = f.value && Number.isInteger(f.value.free_trials) ? Math.max(0, f.value.free_trials) : 1; }
     if (f.key === 'terms_version') termsVersion = typeof f.value === 'string' ? f.value : String(f.value || '');
   });
 }
@@ -93,6 +94,10 @@ async function loadPublic() {
   if (!exploreOn) return;
   try { publicList = await rpc('public_trips', { p_sort: sortBy, p_limit: 12 }) || []; } catch (e) { publicList = []; }
   renderExplore();
+}
+/* 起步模板：未登入也能看；沒有模板或讀取失敗時整區不顯示 */
+async function loadTemplates() {
+  try { templates = await rpc('template_trips') || []; } catch (e) { templates = []; }
 }
 
 /* ---------- 登入 ---------- */
@@ -125,13 +130,14 @@ async function signOut() {
 let consentNext = null;
 function askConsent(next) {
   consentNext = next || null;
-  $('cStat').checked = false; $('cMkt').checked = false;
   $('consentDlg').showModal();
 }
 $('cAgree').addEventListener('click', async () => {
   const btn = $('cAgree'); btn.classList.add('busy');
   try {
-    await rpc('record_consent', { p_stats: $('cStat').checked, p_marketing: $('cMkt').checked });
+    // v14：首發不提供「接收新功能與活動通知」（目前沒有任何寄送功能），一律記錄為不同意
+    // 去識別化統計併入隱私權政策（第六條第二項），這裡不另外勾選或標示：傳 null，資料庫沿用上次的選擇，沒選過就依 stats_default
+    await rpc('record_consent', { p_stats: null, p_marketing: false });
     consented = true; $('consentDlg').close();
     const n = consentNext; consentNext = null; if (n) await n();
   } catch (e) { toast(errMsg(e)); } finally { btn.classList.remove('busy'); }
@@ -229,7 +235,9 @@ function updatePreview() {
   $('preview').textContent = (r && r.n >= 1 && r.n <= 30) ? t('preview')(r.n, t('fmt')(r.s), `${pad(r.n)} ${t('fmt')(r.e)}`) : t('checkDates');
   nameEl.placeholder = (d && r && r.n >= 1) ? t('autoName')(d, r.n) : t('phName');
 }
-function renderParty() { const v = partyEl.value; partyEl.innerHTML = t('partyOpts').map(([k, l]) => `<option value="${k}">${l}</option>`).join(''); partyEl.value = v || ''; }
+function renderParty() {
+  for (const el of [partyEl, $('aiParty')]) { const v = el.value; el.innerHTML = t('partyOpts').map(([k, l]) => `<option value="${k}">${l}</option>`).join(''); el.value = v || ''; }
+}
 function clearDateErr() { $('errDate').classList.remove('show'); endEl.removeAttribute('aria-invalid'); }
 startEl.addEventListener('input', () => { clearDateErr(); const s = parse(startEl.value), e = parse(endEl.value); if (s && e && e < s) endEl.value = iso(addDays(s, 4)); endEl.min = startEl.value || iso(today); updatePreview(); });
 endEl.addEventListener('input', () => { clearDateErr(); updatePreview(); });
@@ -400,6 +408,27 @@ function publicCard(x, i) {
       <a class="btn-dark" style="min-height:36px;padding:0 12px;font-size:13px" href="${editorUrl(x.id, '&mode=read')}">${t('exView')}</a></div></div>
   </article>`;
 }
+/* 起步模板（沿用明信片樣式；只在還沒有任何行程時顯示） */
+function templateCard(x, i) {
+  const d = decor(x.id, i + 1);
+  const blurb = (lang === 'en' && x.blurb_en) ? x.blurb_en : (x.blurb_zh || '');
+  return `<article class="pc tpl" style="--r:${d.r}">
+    <i class="tack" style="background:${d.tack}"></i><i class="washi" style="left:${d.wl};background:${d.washi}"></i>
+    <div class="cover"><div class="main-part tpl-main"><span class="chip">${t('tplChip')}</span><p class="dest">${esc(destLabel(x))}</p></div><div class="stub">${ic('ti-ticket', 'font-size:20px')}${t('durStub')(x.days)}</div></div>
+    <div class="pc-row"><h3>${esc(x.title)}</h3></div>
+    ${blurb ? `<p class="meta">${esc(blurb)}</p>` : ''}
+    <div class="pc-foot"><span></span><div class="acts">
+      <a class="btn-light btn-sm" href="${editorUrl(x.id, '&mode=read')}">${t('exView')}</a>
+      <button type="button" class="btn-dark" style="min-height:38px;padding:0 12px;font-size:13px" data-act="useTpl" data-id="${x.id}">${ic('ti-copy')}${t('tplUse')}</button></div></div>
+  </article>`;
+}
+function templatesHtml() {
+  if (!templates.length) return '';
+  return `<div id="templates"><div class="sec"><b aria-hidden="true"></b><h2>${t('tplTitle')}</h2></div>
+    <p class="meta tpl-lead">${t('tplLead')}</p>
+    <div class="cards">${templates.map(templateCard).join('')}</div>
+    <p class="meta tpl-foot">${t('tplFoot')}</p></div>`;
+}
 function renderExplore() {
   $('explore').hidden = !exploreOn;
   document.querySelectorAll('.js-explore').forEach(a => a.hidden = !exploreOn);
@@ -413,8 +442,10 @@ function renderCollab() {
 }
 function renderBoard() {
   if (!loaded) return;
-  $('boardContent').innerHTML = (isFull() && trips.length) ? boardReturning() : boardFirstVisit();
+  $('boardContent').innerHTML = (isFull() && trips.length) ? boardReturning() : boardFirstVisit() + templatesHtml();
   document.body.classList.toggle('returning', isFull() && trips.length > 0);
+  $('tplJump').hidden = !(templates.length && !(isFull() && trips.length));
+  $('aiJump').hidden = !aiOn;
 }
 function renderCta() {
   $('ctaSeal').innerHTML = isFull() ? esc(t('seal')) : ic('ti-login-2');
@@ -430,7 +461,7 @@ async function openSettings() {
   try {
     const rows = await loadConsent();
     const get = p => (rows.find(r => r.purpose === p) || {}).granted;
-    $('sStat').checked = !!get('stats'); $('sMkt').checked = !!get('marketing');
+    $('sStat').checked = !!get('stats');
     $('setVer').textContent = t('setVer')(termsVersion);
     $('setDlg').showModal();
   } catch (e) { toast(errMsg(e)); }
@@ -491,7 +522,7 @@ document.addEventListener('click', async e => {
     case 'mine': closePanels(); goMine(); break;
     case 'settings': closePanels(); openSettings(); break;
     case 'saveSettings':
-      try { await rpc('record_consent', { p_stats: $('sStat').checked, p_marketing: $('sMkt').checked }); consented = true; $('setDlg').close(); toast(t('saved')); }
+      try { await rpc('set_stats_consent', { p_stats: $('sStat').checked }); $('setDlg').close(); toast(t('saved')); }
       catch (err) { toast(errMsg(err)); }
       break;
     case 'export': exportData(); break;
@@ -506,6 +537,8 @@ document.addEventListener('click', async e => {
     case 'closeDlg': a.closest('dialog').close(); break;
     case 'retry': $('tripForm').requestSubmit(); break;
     case 'sort': sortBy = a.dataset.k; loadPublic(); break;
+    case 'useTpl': openTemplate(id); break;
+    case 'aiOpen': openAi(); break;
     case 'like':
       withAccount({ type: 'like', id }, async () => {
         try {
@@ -525,6 +558,172 @@ document.addEventListener('click', async e => {
     }
   }
 });
+/* ---------- AI 幫你排行程（預留）：先記錄需求，產生行程之後再接 ---------- */
+// 與資料庫 ai_list_clean 一致：去空白行、去重複（不分大小寫）、每項 60 字
+const aiLines = v => { const seen = new Set(); return String(v || '').split(/\r?\n/).map(x => Array.from(x.replace(/\s+/g, ' ').trim()).slice(0, 60).join('')).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())); };
+function aiShow(done) { $('aiBody').hidden = !!done; $('aiDoneBox').hidden = !done; $('aiOk').hidden = !!done; $('aiCancel').textContent = t(done ? 'close' : 'cancel'); $('aiCancel').hidden = false; }
+const aiGen = () => aiMode === 'generate';
+// 免費試用與付費牆（v31）：AI 排行程是付費功能，每個帳號可以免費試用 aiFree 份「成功產生」的行程；用完顯示付費牆。
+// 額度以資料庫為準（ai_plan_quota），真正擋下來的是伺服器認領需求的那一步；這裡只負責事先告知與顯示。
+async function loadAiQuota() {
+  if (!aiGen() || !isFull()) { aiQuota = null; return null; }
+  try { aiQuota = await rpc('ai_plan_quota', {}); } catch (e) { aiQuota = null; }   // 還沒同意條款時讀不到，當成還不知道
+  return aiQuota;
+}
+const aiBlocked = () => !!(aiGen() && isFull() && aiQuota && !aiQuota.entitled && aiQuota.left <= 0);
+function renderAiTrial() {
+  const el = $('aiTrialNote'); el.hidden = !aiGen(); if (el.hidden) return;
+  const q = isFull() ? aiQuota : null;
+  el.textContent = q ? (q.entitled ? t('aiTrialEntitled') : t('aiTrialLeft')(q.left)) : t('aiTrialGuest')(aiFree);
+}
+function showAiPaywall(from) {
+  const q = aiQuota || { free: aiFree, notify: false };
+  const act = q.notify
+    ? `<p class="meta ai-note" id="aiPayDone">${esc(t('aiPayNotified'))} <button type="button" class="link-btn" id="aiPayOff">${esc(t('aiPayOff'))}</button></p>`
+    : `<p><button type="button" class="btn-dark" id="aiPayOn">${ic('ti-bell')}${esc(t('aiPayOn'))}</button></p>`;
+  $('aiDoneBox').innerHTML = `<div class="ai-done ai-pay"><h3>${esc(t('aiPayTitle'))}</h3><p class="meta">${esc(t('aiPayBody')(q.free))}</p>${act}</div>`;
+  aiShow(true);
+  const set = async on => {
+    try { await rpc('ai_paid_notify', { p_on: on, p_lang: lang }); if (aiQuota) aiQuota.notify = on; showAiPaywall(); }
+    catch (e) { toast(errMsg(e)); }
+  };
+  if ($('aiPayOn')) $('aiPayOn').addEventListener('click', () => set(true));
+  if ($('aiPayOff')) $('aiPayOff').addEventListener('click', () => set(false));
+  if (from) logEvent('ai_paywall_viewed', null, { from });
+}
+const aiPaywallShown = () => !$('aiDoneBox').hidden && !!$('aiDoneBox').querySelector('.ai-pay');
+// AI 服務告知：generate 模式會把內容送到外部的 AI 服務，送出前在表單上說明送到哪一家（config.js 的 AI_PROVIDERS），並連到「資料處理地區及供應商」頁
+const AI_VENDORS = { anthropic: { zh: 'Anthropic 的 Claude', en: 'Anthropic\u2019s Claude' }, openai: { zh: 'OpenAI', en: 'OpenAI' } };
+function aiVendorNote() {
+  const el = $('aiVendorNote'); el.hidden = !aiGen(); if (el.hidden) return;
+  const en = lang === 'en';
+  const names = (Array.isArray(CFG.AI_PROVIDERS) ? CFG.AI_PROVIDERS : []).filter(k => AI_VENDORS[k]).map(k => AI_VENDORS[k][en ? 'en' : 'zh']);
+  el.innerHTML = `${esc(t('aiVendor')(names))} <a href="${en ? 'data-processing-en.html' : 'data-processing.html'}" target="_blank" rel="noopener">${esc(t('aiVendorMore'))}</a>`;
+}
+// 參考網址：一行一個，去空白與重複
+function openAi(f) {
+  const r = range(), c = currentCity();
+  f = f || { dest: c ? cityName(c) : destEl.value.trim(), days: r && r.n >= 1 && r.n <= 30 ? r.n : '', start: startEl.value || '', party: partyEl.value || '', visit: [], eat: [], notes: '', urls: [] };
+  $('aiDest').value = f.dest || ''; $('aiDays').value = f.days || ''; $('aiStart').value = f.start || ''; $('aiParty').value = f.party || '';
+  $('aiVisit').value = (f.visit || []).join('\n'); $('aiEat').value = (f.eat || []).join('\n'); $('aiNotes').value = f.notes || '';
+  $('aiUrls').value = (f.urls || []).join('\n'); $('aiUrls').placeholder = t('aiUrlsPh');
+  $('aiLead').textContent = t(aiGen() ? 'aiLeadGen' : 'aiLead'); $('aiDlg').querySelector('.chip').textContent = t(aiGen() ? 'aiChipGen' : 'aiChip'); $('aiOk').textContent = t(aiGen() ? 'aiSubmitGen' : 'aiSubmit'); aiReqId = null;
+  $('aiVisit').placeholder = t('aiVisitPh'); $('aiEat').placeholder = t('aiEatPh'); $('aiNotes').placeholder = t('aiNotesPh'); $('aiDest').placeholder = t('aiDestPh');
+  aiVendorNote(); renderAiTrial();
+  $('aiErr').classList.remove('show'); aiShow(false);
+  if (!$('aiDlg').open) $('aiDlg').showModal();
+  if (aiGen() && isFull()) {
+    if (aiBlocked()) showAiPaywall('open');
+    loadAiQuota().then(() => {                       // 背景再確認一次（可能在別的分頁用掉了，或剛被開通）
+      if (!$('aiDlg').open) return;
+      renderAiTrial();
+      if (aiBlocked() && $('aiDoneBox').hidden) showAiPaywall('open');
+      else if (!aiBlocked() && aiPaywallShown()) aiShow(false);
+    });
+  }
+}
+function readAi() {
+  const dest = $('aiDest').value.trim(), c = exactCity(dest);
+  return { dest, place: c ? c.id : null, days: parseInt($('aiDays').value, 10) || 0, start: $('aiStart').value || '', party: $('aiParty').value || '',
+           visit: aiLines($('aiVisit').value), eat: aiLines($('aiEat').value), notes: $('aiNotes').value.trim(),
+           urls: [...new Set($('aiUrls').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean))] };
+}
+async function submitAi(f) {
+  const btn = $('aiOk'); btn.classList.add('busy');
+  try {
+    if (aiGen()) { await loadAiQuota(); if (aiBlocked()) { showAiPaywall(aiPaywallShown() ? null : 'submit'); return; } }
+    const id = await rpc('submit_ai_plan', { p_destination: f.dest, p_days: f.days, p_must_visit: f.visit, p_must_eat: f.eat,
+      p_notes: f.notes || null, p_start: f.start || null, p_place: f.place || null, p_lang: lang, p_urls: f.urls || [], p_party: f.party || null });
+    if (aiGen()) { aiReqId = id; btn.classList.remove('busy'); return generateAi(f); }
+    const li = a => a.length ? esc(a.join('、')) : '—';
+    $('aiDoneBox').innerHTML = `<div class="ai-done"><h3>${esc(t('aiDoneTitle'))}</h3><p class="meta">${esc(t('aiDone')(f.dest, f.days))}</p>
+      <dl><dt>${esc(t('aiDoneVisit'))}</dt><dd>${li(f.visit)}</dd><dt>${esc(t('aiDoneEat'))}</dt><dd>${li(f.eat)}</dd></dl></div>`;
+    aiShow(true); $('aiCancel').focus();
+  } catch (err) { const el = $('aiErr'); el.textContent = errMsg(err); el.classList.add('show'); }
+  finally { btn.classList.remove('busy'); }
+}
+// 產生行程：呼叫 /api/ai-plan（伺服器用這位使用者的登入憑證寫入資料庫），約 30–60 秒
+async function generateAi(f) {
+  const box = $('aiDoneBox');
+  box.innerHTML = `<div class="ai-gen" role="status" aria-live="polite"><span class="ai-spin" aria-hidden="true"></span><div><h3>${esc(t('aiGenTitle'))}</h3><p class="meta">${esc(t('aiGenBody'))}</p></div></div>`;
+  aiShow(true); $('aiCancel').hidden = true;
+  let out = null;
+  try {
+    const { data } = await sb.auth.getSession();
+    const res = await fetch('/api/ai-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${data.session ? data.session.access_token : ''}` },
+                                              body: JSON.stringify({ id: aiReqId }) });
+    out = await res.json().catch(() => null);
+  } catch (e) { out = null; }
+  $('aiCancel').hidden = false;
+  if (out && out.ok) {
+    const extra = [out.travel ? t('aiGenTravel')(out.travel) : '', (out.blocked || []).length ? t('aiGenBlocked')(out.blocked.length) : '', (out.unread || []).length ? t('aiGenUnread')(out.unread.length) : '', !f.start ? t('aiGenNoDate') : ''].filter(Boolean);
+    box.innerHTML = `<div class="ai-done"><h3>${esc(t('aiGenDoneTitle'))}</h3><p class="meta">${esc(t('aiGenDone')(out.items, out.sourced, out.estimated || 0))}</p>
+      ${extra.map(x => `<p class="meta ai-note">${esc(x)}</p>`).join('')}
+      <p><a class="btn-dark" id="aiOpenTrip" href="${editorUrl(out.trip_id)}">${ic('ti-player-play')}${esc(t('aiGenOpen'))}</a></p></div>`;
+    $('aiOpenTrip').focus();
+    refreshTrips();
+    loadAiQuota().then(q => {
+      renderAiTrial();
+      if (!q || q.entitled || !$('aiOpenTrip')) return;
+      $('aiOpenTrip').closest('p').insertAdjacentHTML('beforebegin', `<p class="meta ai-note" id="aiTrialAfter">${esc(t('aiTrialAfter')(q.left))}</p>`);
+    });
+    return;
+  }
+  const code = out && out.code;
+  if (code === 'ai_trial_used') { await loadAiQuota(); renderAiTrial(); showAiPaywall('generate'); return; }
+  const retry = !['ai_attempts_exceeded', 'ai_disabled', 'ai_already_generated', 'not_found'].includes(code);
+  box.innerHTML = `<div class="ai-done"><h3>${esc(t('aiGenFailTitle'))}</h3><p class="meta">${esc((code && t('errors')[code]) || t('errors').ai_error)}</p>
+    ${retry ? `<p class="meta">${esc(t('aiGenFail'))}</p><p><button type="button" class="btn-dark" id="aiRetry">${ic('ti-refresh')}${esc(t('aiRetry'))}</button></p>` : ''}</div>`;
+  if (retry) $('aiRetry').addEventListener('click', () => generateAi(f));
+}
+$('aiForm').addEventListener('input', () => $('aiErr').classList.remove('show'));
+$('aiForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = readAi(), el = $('aiErr');
+  const bad = !f.dest ? 'aiErrDest' : (f.days < 1 || f.days > 30) ? 'aiErrDays' : null;
+  if (bad) { el.textContent = t(bad); el.classList.add('show'); (bad === 'aiErrDest' ? $('aiDest') : $('aiDays')).focus(); return; }
+  if (f.visit.length > 20 || f.eat.length > 20) { el.textContent = t('errors').too_many_items; el.classList.add('show'); return; }
+  if (f.urls.some(u => !/^https:\/\/[^\s<>"]+$/i.test(u) || u.length > 2000)) { el.textContent = t('aiErrUrl'); el.classList.add('show'); $('aiUrls').focus(); return; }
+  if (f.urls.length > 5) { el.textContent = t('aiErrUrlMax'); el.classList.add('show'); $('aiUrls').focus(); return; }
+  el.classList.remove('show');
+  if (!isFull()) $('aiDlg').close();   // 先關掉，登入視窗才不會疊在後面
+  withAccount({ type: 'ai', form: f }, () => submitAi(f));
+});
+
+/* ---------- 起步模板：選出發日期 → 複製成自己的行程 ---------- */
+function tplRangeText() {
+  const s = parse($('tplStart').value); if (!s || !tplPick) return '';
+  const e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + tplPick.days - 1);
+  return t('tplRange')(t('fmt')(s), t('fmt')(e));
+}
+function openTemplate(id) {
+  const x = templates.find(o => o.id === id); if (!x) return;
+  withAccount({ type: 'tpl', id }, () => {
+    tplPick = x;
+    $('tplDlgLead').textContent = t('tplDlgLead')(x.title, x.days);
+    $('tplStart').value = ''; $('tplStart').removeAttribute('aria-invalid');
+    $('tplRange').textContent = ''; $('tplErr').classList.remove('show');
+    $('tplDlg').showModal();
+  });
+}
+$('tplStart').addEventListener('input', () => {
+  $('tplErr').classList.remove('show'); $('tplStart').removeAttribute('aria-invalid');
+  $('tplRange').textContent = tplRangeText();
+});
+$('tplOk').addEventListener('click', async () => {
+  const v = $('tplStart').value;
+  if (!tplPick || !parse(v)) { $('tplErr').classList.add('show'); $('tplStart').setAttribute('aria-invalid', 'true'); $('tplStart').focus(); return; }
+  const btn = $('tplOk'); btn.classList.add('busy');
+  try {
+    const id = await rpc('use_template', { p_trip: tplPick.id, p_start: v });
+    sess.del(PENDING);
+    location.href = editorUrl(id);
+  } catch (e) {
+    if (/consent_required/.test(e.message)) { const again = tplPick.id; consented = false; $('tplDlg').close(); askConsent(() => openTemplate(again)); }
+    else toast(errMsg(e));
+  } finally { btn.classList.remove('busy'); }
+});
+
 $('loginBtn').addEventListener('click', () => signIn(null));
 
 /* 登入回來後，接續登入前的動作 */
@@ -536,6 +735,8 @@ async function resumePending() {
     else if (p.type === 'like') document.querySelector(`[data-act="like"][data-id="${p.id}"]`)?.click();
     else if (p.type === 'exCopy' || p.type === 'copy') { try { await rpc('copy_trip', { p_trip: p.id }); await refreshTrips(); } catch (e) { toast(errMsg(e)); } }
     else if (p.type === 'mine') goMine();
+    else if (p.type === 'tpl') openTemplate(p.id);
+    else if (p.type === 'ai') { openAi(p.form); await submitAi(p.form); }
   };
   if (p.type === 'create') writeForm(p.form);
   if (!consented) askConsent(run); else await run();
@@ -566,7 +767,7 @@ function render() {
   renderCta();
   showInApp(false);
   $('guideGrid').innerHTML = t('guide').map(g => `<div><h3>${g[0]}</h3><p class="meta">${g[1]}</p></div>`).join('');
-  $('contactLink').href = 'mailto:' + CFG.CONTACT_EMAIL;
+  $('contactLink').href = lang === 'en' ? 'contact-en.html' : 'contact.html';   // 聯絡我們頁（條款要求公開的窗口與個資請求方式）
   $('year').textContent = today.getFullYear();
   renderBoard(); renderExplore(); renderCollab(); renderDestState(); renderParty(); renderThemes(); updatePreview();
 }
@@ -586,8 +787,8 @@ async function init() {
   const oauthErr = readOAuthError();
   try {
     const { data } = await sb.auth.getSession(); session = data.session;
-    await Promise.all([loadFlags().catch(() => {}), loadCities().catch(() => {})]);
-    if (isFull()) await Promise.all([loadConsent(), loadTrips()]);
+    await Promise.all([loadFlags().catch(() => {}), loadCities().catch(() => {}), loadTemplates()]);
+    if (isFull()) await Promise.all([loadConsent(), loadTrips(), loadAiQuota()]);
   } catch (e) { toast(errMsg(e)); }
   loaded = true; render();
   if (oauthErr) {
@@ -595,10 +796,16 @@ async function init() {
     if (p && p.type === 'create') { writeForm(p.form); $('loginErr').classList.add('show'); }
     sess.del(PENDING);
   } else if (isFull()) await resumePending();
+  // 從模板的閱讀頁按「用這份開始」回到首頁：index.html?tpl=<行程ID>
+  const tplParam = new URLSearchParams(location.search).get('tpl');
+  if (tplParam) {
+    history.replaceState(null, '', location.pathname);
+    if (templates.some(o => o.id === tplParam)) { scrollToId('templates'); openTemplate(tplParam); }
+  }
   if (exploreOn) loadPublic();
   sb.auth.onAuthStateChange((ev, s) => {
     const was = isFull(); session = s;
-    if (was !== isFull()) { (isFull() ? Promise.all([loadConsent(), loadTrips()]) : Promise.resolve()).catch(() => {}).then(render); }
+    if (was !== isFull()) { (isFull() ? Promise.all([loadConsent(), loadTrips(), loadAiQuota()]) : Promise.resolve(aiQuota = null)).catch(() => {}).then(render); }
   });
 }
 init();

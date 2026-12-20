@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/site.webmanifest">
+<meta name="theme-color" content="#302A25">
+<title>Data processing locations and providers｜Travel Studio</title>
+<style>
+:root{--bg:#F8F4E9;--paper:#FFFDF8;--text:#302A25;--muted:#7d6d5d;--line:#d5c6b0;--ink:#302A25;--accent:#B86B45}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(rgba(48,42,37,.2) 0.7px,transparent 0.8px) 0 0/22px 22px,var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--text);line-height:1.85}
+.page{max-width:850px;margin:50px auto;padding:64px 76px 74px;background:var(--paper);border:1px solid #cbb89b;box-shadow:8px 9px 0 #d8c8af,0 15px 35px #45321e1a;position:relative}
+.page::before{content:"";position:absolute;width:115px;height:22px;background:repeating-linear-gradient(45deg,#dbc8a57f 0 5px,#e9d9b47f 5px 10px);border:1px solid #cbb89b80;top:-12px;left:calc(50% - 57px);transform:rotate(-2deg)}
+.topbar{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.brand{font-family:Georgia,"Noto Serif TC",serif;color:var(--ink);font-size:22px;font-weight:bold;letter-spacing:-.02em;text-decoration:none;display:inline-block}
+.brand:hover{text-decoration:underline}
+.lang{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:3px 10px}
+.lang:hover{color:var(--ink);border-color:var(--ink)}
+.kicker{font:700 12px/1.6 "Noto Sans TC",sans-serif;letter-spacing:.2em;color:var(--accent);margin:20px 0 14px}
+article h2:first-child{font:700 clamp(28px,4.6vw,40px)/1.35 Georgia,"Noto Serif TC",serif;color:var(--ink);margin:0 0 12px}
+article h3{font-size:21px;color:var(--ink);padding-bottom:8px;border-bottom:1px solid var(--line);margin:38px 0 14px}
+article h4{font-size:16px;color:var(--accent);margin:25px 0 8px}
+article p{font-size:15px;text-align:justify;margin:12px 0;overflow-wrap:anywhere}
+article ol,article ul{padding-left:25px}
+article li{font-size:15px;margin:5px 0;overflow-wrap:anywhere}
+article strong{color:var(--ink)}
+.prevail{margin-top:34px;padding:12px 14px;border:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.footer{border-top:1px dashed #bcae96;margin-top:50px;padding-top:18px;text-align:center;font:12px/2 "Noto Sans TC",sans-serif;color:var(--muted);letter-spacing:.06em}
+.footer a{color:var(--ink)}
+@media(max-width:680px){.page{margin:20px 12px 35px;padding:48px 21px 42px;box-shadow:4px 5px 0 #d8c8af}article p,article li{font-size:14px}article h3{font-size:19px}}
+@media print{@page{size:A4;margin:17mm}body{background:#fff}.page{max-width:none;margin:0;padding:0;border:none;box-shadow:none}.page::before{display:none}.lang,.footer a{display:none}article h3,article h4{break-after:avoid}article li{break-inside:avoid}}
+.tba{color:var(--accent);font-style:italic}
+
+.tba{color:var(--accent);font-style:italic}
+article a{color:var(--accent)}
+dl.info{display:grid;grid-template-columns:max-content 1fr;gap:10px 22px;margin:22px 0;font-size:15px}
+dl.info dt{color:var(--muted)}dl.info dd{margin:0;overflow-wrap:anywhere}
+table.vendors{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+table.vendors th,table.vendors td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+table.vendors th{color:var(--muted);font-weight:600;font-size:13px}
+@media(max-width:680px){dl.info{grid-template-columns:1fr;gap:2px 0}dl.info dd{margin-bottom:10px}table.vendors{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="page">
+<div class="topbar"><a class="brand" href="index.html">Travel Studio</a><a class="lang" href="data-processing.html" lang="zh-Hant">繁體中文</a></div>
+<div class="kicker">Data processing locations and providers</div>
+<article><h2>Data processing locations and providers</h2>
+<p>Under Articles 4 and 5 of the Privacy Policy, this page lists where the service processes data and which providers it uses. Only services actually in use are listed.</p>
+<h3>Where your data is stored</h3>
+<dl class="info">
+<dt>Main database (Supabase)</dt><dd data-op="region"></dd>
+<dt>Backups kept</dt><dd data-op="backup"></dd>
+<dt>Logs kept</dt><dd data-op="logs"></dd>
+</dl>
+<h3>Service providers</h3>
+<table class="vendors">
+<thead><tr><th>Provider</th><th>Purpose</th><th>Data processed</th></tr></thead>
+<tbody>
+<tr><td>Supabase</td><td>Sign-in, database, photo storage and real-time sync</td><td>Account data, trip and collaboration data, uploaded photos, usage events</td></tr>
+<tr><td>Vercel</td><td>Website hosting, deployment, content delivery and link previews (may involve overseas nodes)</td><td>IP address and browser information needed for the connection</td></tr>
+<tr data-if="turnstile"><td>Cloudflare Turnstile</td><td>Bot check when signing in or joining as a guest</td><td>Technical browser and device information</td></tr>
+<tr data-auth="google"><td>Google</td><td>Sign in with Google</td><td>Google user ID, email, display name, profile photo</td></tr>
+<tr data-auth="apple"><td>Apple</td><td>Sign in with Apple</td><td>Apple user ID, name (first sign-in only), email or relay address</td></tr>
+<tr data-auth="line"><td>LINE</td><td>Sign in with LINE</td><td>LINE user ID, display name, profile photo; email only if you allow it</td></tr>
+<tr data-if="email-login"><td data-op="mail"></td><td>Sending email sign-in codes (processed in: <span data-op="mailRegion"></span>)</td><td>Recipient address and delivery status</td></tr>
+<tr data-ai="anthropic"><td>Anthropic (Claude)</td><td>“Let AI plan your trip”: drafting an itinerary from the request you submit and your reference pages (processed in: <span data-op="aiRegion"></span>)</td><td>Destination, number of days, start date, party size, must-see and must-eat lists, other notes, and the text and links of your reference pages; your name, email and account ID are not added</td></tr>
+<tr data-ai="openai"><td>OpenAI</td><td>“Let AI plan your trip”: drafting an itinerary from the request you submit and your reference pages (processed in: <span data-op="aiRegion"></span>)</td><td>Destination, number of days, start date, party size, must-see and must-eat lists, other notes, and the text and links of your reference pages; your name, email and account ID are not added</td></tr>
+<tr><td>Google Fonts</td><td>Web fonts</td><td>IP address and browser information needed for the connection</td></tr>
+<tr><td>Unsplash</td><td>Sample photos in starter templates</td><td>IP address and browser information needed for the connection</td></tr>
+<tr data-if="analytics"><td data-op="analytics"></td><td>Traffic analytics</td><td>Aggregate browsing statistics</td></tr>
+</tbody>
+</table>
+<p>Traffic analytics: <span data-op="analytics"></span>.</p>
+<h3>Cookies and browser storage</h3>
+<p>The service stores only what it needs to work: sign-in and guest session tokens, your language and color theme, and changes not yet sent. It does not use advertising or tracking cookies. If you clear your browser data, a guest identity that was never linked to a sign-in method cannot be recovered.</p>
+<p>For the operator, see <a href="operator-en.html">Operator information</a>; for data requests, see <a href="contact-en.html">Contact us</a>.</p>
+</article>
+<footer class="footer">Travel Studio · Data processing locations and providers<br><a href="index.html">← Back to Travel Studio</a> · <a href="operator-en.html">Operator information</a> · <a href="contact-en.html">Contact us</a> · <a href="privacy-en.html">Privacy Policy</a> · <a href="terms-en.html">Terms of Service</a></footer>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/legal-info.js"></script>
+</body>
+</html>

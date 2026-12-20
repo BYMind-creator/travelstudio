@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/site.webmanifest">
+<meta name="theme-color" content="#302A25">
+<title>營運資訊｜Travel Studio</title>
+<style>
+:root{--bg:#F8F4E9;--paper:#FFFDF8;--text:#302A25;--muted:#7d6d5d;--line:#d5c6b0;--ink:#302A25;--accent:#B86B45}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(rgba(48,42,37,.2) 0.7px,transparent 0.8px) 0 0/22px 22px,var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--text);line-height:1.85}
+.page{max-width:850px;margin:50px auto;padding:64px 76px 74px;background:var(--paper);border:1px solid #cbb89b;box-shadow:8px 9px 0 #d8c8af,0 15px 35px #45321e1a;position:relative}
+.page::before{content:"";position:absolute;width:115px;height:22px;background:repeating-linear-gradient(45deg,#dbc8a57f 0 5px,#e9d9b47f 5px 10px);border:1px solid #cbb89b80;top:-12px;left:calc(50% - 57px);transform:rotate(-2deg)}
+.topbar{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.brand{font-family:Georgia,"Noto Serif TC",serif;color:var(--ink);font-size:22px;font-weight:bold;letter-spacing:-.02em;text-decoration:none;display:inline-block}
+.brand:hover{text-decoration:underline}
+.lang{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:3px 10px}
+.lang:hover{color:var(--ink);border-color:var(--ink)}
+.kicker{font:700 12px/1.6 "Noto Sans TC",sans-serif;letter-spacing:.2em;color:var(--accent);margin:20px 0 14px}
+article h2:first-child{font:700 clamp(28px,4.6vw,40px)/1.35 Georgia,"Noto Serif TC",serif;color:var(--ink);margin:0 0 12px}
+article h3{font-size:21px;color:var(--ink);padding-bottom:8px;border-bottom:1px solid var(--line);margin:38px 0 14px}
+article h4{font-size:16px;color:var(--accent);margin:25px 0 8px}
+article p{font-size:15px;text-align:justify;margin:12px 0;overflow-wrap:anywhere}
+article ol,article ul{padding-left:25px}
+article li{font-size:15px;margin:5px 0;overflow-wrap:anywhere}
+article strong{color:var(--ink)}
+.prevail{margin-top:34px;padding:12px 14px;border:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.footer{border-top:1px dashed #bcae96;margin-top:50px;padding-top:18px;text-align:center;font:12px/2 "Noto Sans TC",sans-serif;color:var(--muted);letter-spacing:.06em}
+.footer a{color:var(--ink)}
+@media(max-width:680px){.page{margin:20px 12px 35px;padding:48px 21px 42px;box-shadow:4px 5px 0 #d8c8af}article p,article li{font-size:14px}article h3{font-size:19px}}
+@media print{@page{size:A4;margin:17mm}body{background:#fff}.page{max-width:none;margin:0;padding:0;border:none;box-shadow:none}.page::before{display:none}.lang,.footer a{display:none}article h3,article h4{break-after:avoid}article li{break-inside:avoid}}
+.tba{color:var(--accent);font-style:italic}
+
+.tba{color:var(--accent);font-style:italic}
+article a{color:var(--accent)}
+dl.info{display:grid;grid-template-columns:max-content 1fr;gap:10px 22px;margin:22px 0;font-size:15px}
+dl.info dt{color:var(--muted)}dl.info dd{margin:0;overflow-wrap:anywhere}
+table.vendors{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+table.vendors th,table.vendors td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+table.vendors th{color:var(--muted);font-weight:600;font-size:13px}
+@media(max-width:680px){dl.info{grid-template-columns:1fr;gap:2px 0}dl.info dd{margin-bottom:10px}table.vendors{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="page">
+<div class="topbar"><a class="brand" href="index.html">Travel Studio</a><a class="lang" href="operator-en.html" lang="en">English</a></div>
+<div class="kicker">營運資訊</div>
+<article><h2>營運資訊</h2>
+<p>Travel Studio 由下列營運法人提供。《隱私權政策》與《服務條款》所稱「本平台」，即指此營運法人。</p>
+<dl class="info">
+<dt>營運法人</dt><dd data-op="name"></dd>
+<dt>統一編號</dt><dd data-op="tax"></dd>
+<dt>登記地址</dt><dd data-op="address"></dd>
+<dt>聯絡信箱</dt><dd data-op="email"></dd>
+</dl>
+<h3>個人資料的蒐集者</h3>
+<p>上列營運法人為本服務個人資料的蒐集、處理及利用者。查詢、閱覽、複製、更正、停止利用或刪除個人資料等請求，請見<a href="contact.html">聯絡我們</a>。</p>
+<p>資料存放地區與合作的服務供應商，請見<a href="data-processing.html">資料處理地區及供應商</a>。</p>
+</article>
+<footer class="footer">Travel Studio · 營運資訊<br><a href="index.html">← 回 Travel Studio</a> · <a href="contact.html">聯絡我們</a> · <a href="data-processing.html">資料處理地區及供應商</a> · <a href="privacy.html">隱私權政策</a> · <a href="terms.html">服務條款</a></footer>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/legal-info.js"></script>
+</body>
+</html>

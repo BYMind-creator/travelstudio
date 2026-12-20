@@ -1,0 +1,13 @@
+<!-- Supabase → Authentication → Email Templates → Change Email Address
+     主旨（Subject）：確認你的新 Email Confirm your new email
+     {{ .Token }} 是 6 位數驗證碼。不放連結：網站用「輸入驗證碼」登入，信裡的連結反而容易被當成詐騙。 -->
+<div style="max-width:480px;margin:0 auto;padding:28px 24px;background:#FFFDF8;border:1px solid #d5c6b0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:#302A25;line-height:1.7">
+  <p style="margin:0 0 18px"><span style="display:inline-block;background:#302A25;color:#FFFDF8;font-weight:600;font-size:13px;padding:3px 6px">TS</span> <b style="font-size:18px">Travel Studio</b></p>
+  <p style="margin:0 0 8px">要把這個 Email 設為 Travel Studio 帳號的新信箱，請輸入驗證碼：</p>
+  <p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:8px">{{ .Token }}</p>
+  <p style="margin:0 0 16px;font-size:14px;color:#7d6d5d">請回到 Travel Studio 輸入這組數字。驗證碼 10 分鐘內有效，只能使用一次。<br>如果不是你本人要求更改，請忽略這封信，帳號信箱不會變動。Travel Studio 不會向你索取驗證碼。</p>
+  <hr style="border:none;border-top:1px dashed #d5c6b0;margin:18px 0">
+  <p style="margin:0 0 8px">To use this email for your Travel Studio account, enter this code:</p>
+  <p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:8px">{{ .Token }}</p>
+  <p style="margin:0;font-size:14px;color:#7d6d5d">Enter it in Travel Studio. It expires in 10 minutes and works once.<br>If you didn't ask for this change, you can ignore this email and nothing will change. Travel Studio will never ask you for this code.</p>
+</div>

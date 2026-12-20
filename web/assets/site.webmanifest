@@ -1,0 +1,12 @@
+{
+  "name": "Travel Studio",
+  "short_name": "Travel Studio",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F4E9",
+  "theme_color": "#302A25",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

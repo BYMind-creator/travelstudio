@@ -1,11 +1,14 @@
-# Cloudflare Pages 安全標頭
+# 安全標頭（Cloudflare Pages 讀這個檔；Vercel 讀專案根目錄的 vercel.json，兩邊內容要一致，tests/vercel-test.js 會檢查）
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-ALhg2XgS6VvzqHbvN33uNM60ydgGTUfOEOBj7iTol9E=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; object-src 'none'
+
+/trip.html
+  X-Robots-Tag: noindex
 
 /join.html
   Referrer-Policy: no-referrer

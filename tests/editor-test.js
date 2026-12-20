@@ -1,6 +1,7 @@
 // 編輯器端對端測試：真的 supabase-js ＋ 本機 PostgREST 模擬 ＋ 真的 PostgreSQL（含全部 RPC 與權限）
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
+const fs = require('fs');
 const BASE = 'http://127.0.0.1:8770';
 const SHOTS = process.argv[2] || '.';
 const U = {
@@ -70,6 +71,7 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   await p.fill('#f_start', '14:00'); await p.fill('#f_end', '15:30'); await p.check('#f_fixed');
   await p.selectOption('#f_cur', 'THB'); await p.fill('#f_min', '1000'); await p.fill('#f_max', '1500');
   await p.selectOption('#f_bstat', 'booked'); await p.fill('#f_code', 'JF-8890');
+  ok((await p.locator('#burlHint').innerText()).includes('個人訂單網址'), '2 預約連結欄位提醒：連結分享或公開時別人看得到');
   await p.fill('#f_map', 'http://maps.example.com/x');
   await p.click('#itemSave');
   ok(await p.locator('#itemErr').isVisible() && (await p.locator('#itemErr').innerText()).includes('https://'), '2 非 https 網址被擋下');
@@ -205,11 +207,14 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   await p.waitForSelector('#shareDlg[open]');
   ok(await p.locator('#shareBody .mem').count() === 3, '10 成員清單 3 人');
   await p.check('#shareBody input[value=public]');
+  ok((await p.locator('#pubBox .warnbox').innerText()).includes('預約連結'), '3 設為公開前的說明列出預約連結也會公開');
   await p.uncheck('#pubAgree');
   await p.click('#shareSave');
   ok(await p.locator('#shareDlg[open]').count() === 1, '10 沒勾同意不能公開');
   await p.check('#pubAgree'); await p.click('#shareSave');
   await p.waitForSelector('#shareDlg:not([open])', { state: 'attached' });
+  // 對話框一關就會重新讀取行程；等畫面更新完再檢查（原本直接讀，機器忙的時候會搶在更新之前）
+  await p.waitForFunction(() => { const c = document.querySelector('.vis-chip'); return c && c.innerText.includes('公開'); }, null, { timeout: 5000 }).catch(() => {});
   ok((await p.locator('.vis-chip').innerText()).includes('公開'), '10 公開範圍更新');
   await p.click('.top [data-act=invite]');
   await p.waitForSelector('#sheetDlg[open] .share-sheet');
@@ -218,11 +223,22 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   const wa = await p.locator('#sheetDlg [data-share=whatsapp]').getAttribute('href');
   ok(wa.startsWith('https://wa.me/?text=') && decodeURIComponent(wa).includes(invUrl), '10 WhatsApp 分享連結帶邀請網址');
   ok(await p.locator('#sheetDlg [data-share=line]').count() === 1 && await p.locator('#sheetDlg [data-share=telegram]').count() === 1, '10 LINE、Telegram 按鈕');
+  ok(await p.locator('#sheetDlg :is([data-share=threads],[data-share=facebook],[data-share=x],[data-share=instagram])').count() === 0, '10 邀請連結不放 Threads／FB／X／IG（私人邀請不該公開貼文）');
   await p.click('#sheetDlg [data-share=qr]');
   ok(await p.locator('#sheetDlg .sh-qr-img svg').count() === 1, '10 QR code（WeChat／當面掃）');
   await p.click('#sheetDlg [data-share=copy]');
   await p.waitForSelector('#toast.show:has-text("已複製編輯邀請")', { timeout: 5000 }).then(() => ok(true, '10 複製編輯邀請'), () => ok(false, '10 複製編輯邀請'));
   await p.click('#sheetDlg [data-act=closeDlg]');
+  // 公開閱讀網址：社群貼文按鈕
+  await p.click('.top [data-act=share]'); await p.waitForSelector('#shareDlg[open] #readBox .share-sheet');
+  const rs = p.locator('#readBox .share-sheet'), rUrl = await rs.getAttribute('data-url');
+  const hr = async c => decodeURIComponent(await rs.locator(`[data-share=${c}]`).getAttribute('href'));
+  ok((await hr('threads')).startsWith('https://www.threads.com/intent/post?') && (await hr('threads')).includes('url=' + rUrl), '10b Threads 分享帶閱讀網址');
+  ok((await hr('facebook')) === 'https://www.facebook.com/sharer/sharer.php?u=' + rUrl, '10b Facebook 分享帶閱讀網址');
+  ok((await hr('x')).startsWith('https://x.com/intent/tweet?') && (await hr('x')).includes('url=' + rUrl), '10b X 分享帶閱讀網址');
+  await rs.locator('[data-share=instagram]').click();
+  await p.waitForSelector('#toast.show:has-text("限時動態")', { timeout: 5000 }).then(() => ok(true, '10b IG：複製連結並提示用限動連結貼紙'), () => ok(false, '10b IG 提示'));
+  await p.keyboard.press('Escape'); await p.waitForSelector('#shareDlg:not([open])', { state: 'attached' }).catch(() => {});
   // 邀請預覽卡片（真的 Pages Function 程式）：私人行程也顯示建立者與行程名稱
   const invPrev = await getText(new URL(invUrl).pathname);
   ok(og(invPrev.text, 'og:title') === 'me 邀你一起編輯「曼谷 4 日吃喝團」' || /邀你一起編輯「曼谷 4 日吃喝團」/.test(og(invPrev.text, 'og:title')), '10 邀請預覽卡片標題含行程名稱 ' + og(invPrev.text, 'og:title'));
@@ -242,6 +258,19 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   ok(await m.locator('#rail [data-act=settings]').count() === 0 && await m.locator('.top [data-act=invite]').count() === 0, '12 匿名旅伴沒有設定與邀請');
   ok(await m.locator('.dh [data-act=add]').isVisible(), '12 匿名旅伴可以新增');
   ok((await m.locator('.pc:has-text("Jay Fai")').innerText()).includes('JF-8890'), '12 成員看得到訂位代碼');
+  await m.click('#banner [data-act=anonData]'); await m.waitForSelector('#anonDlg[open]');
+  ok((await m.locator('#anonBody').innerText()).includes('匿名') && (await m.locator('#anonDeleteBtn').innerText()) === '刪除匿名身分', '12 匿名旅伴有「我的資料」：可下載資料、刪除匿名身分');
+  ok(await m.isChecked('#anonStat'), '12b 匿名旅伴的「我的資料」顯示統計目前是開啟');
+  await m.uncheck('#anonStat');
+  await m.waitForSelector('#toast.show:has-text("統計設定")', { timeout: 5000 }).catch(() => {});
+  ok(psql(`select public.stats_ok('${U.mate.id}')`) === 'f', '12b 匿名旅伴取消勾選後停止統計');
+  await m.check('#anonStat'); await m.waitForTimeout(500);
+  ok(psql(`select public.stats_ok('${U.mate.id}')`) === 't', '12b 再勾回來恢復統計');
+  const [dl] = await Promise.all([m.waitForEvent('download'), m.click('#anonExportBtn')]);
+  const mine = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  ok(mine.profile && mine.profile.is_anonymous === true && Array.isArray(mine.consents) && mine.consents.length > 0, '12 匿名旅伴下載得到自己的資料（個人檔案與同意紀錄）');
+  await m.click('#anonDlg [data-act=closeDlg]');
+  ok(psql(`select last_seen_at is not null from public.profiles where id = '${U.mate.id}'`) === 't', '12 打開行程時記下最後活動時間（匿名帳號清理用）');
   ok(m.errors.length === 0, '12 無程式錯誤 ' + m.errors.join(' | '));
 
   // ---------- 13. 僅檢視成員 ----------

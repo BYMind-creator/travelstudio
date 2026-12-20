@@ -1,0 +1,109 @@
+/* 帳本（分帳），v32。沿用 editor.css 的配色變數與元件（.note、.bd、.bl、.lk、.inp、.sel、.dh、.days） */
+#ledger{display:none}
+body.ledger-on #ledger{display:block}
+body.ledger-on #days,body.ledger-on #tripGrid,body.ledger-on #banner{display:none!important}
+
+/* 行程｜帳本 切換 */
+.lg-view{display:inline-flex;margin:0 2px;border:1px solid var(--soft);font:13px var(--sans)}
+.lg-view button{padding:0 16px;min-height:34px;color:var(--ink);background:var(--card);font-size:13px}
+.lg-view button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+/* 支出｜結算 分頁（沿用 DAY 分頁的樣子） */
+.lg-tabs .day{min-width:96px;padding:12px 22px 10px}
+.lg-tabs .day b{font:600 14px var(--sans)}
+
+/* 開啟前的說明 */
+.lg-intro{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 0 var(--line),0 10px 24px -14px rgba(48,42,37,.45);padding:26px 28px;max-width:680px;font:14px/1.8 var(--sans)}
+.lg-intro .k{display:inline-block;background:var(--accent);color:#fff;font:11px var(--mono);letter-spacing:.08em;padding:2px 8px;margin-bottom:6px}
+.lg-intro h2{font:600 26px var(--serif);margin-bottom:8px}
+.lg-intro p{margin-top:8px}
+.lg-quota{border-left:3px solid var(--accent);background:var(--board);padding:6px 12px}
+
+/* 支出清單 */
+.lg-filters{align-items:flex-end}
+.lg-filters label{display:block;font:12px var(--mono);color:var(--soft);margin-bottom:4px}
+.lg-filters .sel{height:34px;font-size:14px;min-width:120px;border-width:1px;border-color:var(--soft);background-position:calc(100% - 16px) 14px,calc(100% - 11px) 14px}
+.lg-stats{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+.lg-stat{flex:1 1 190px;background:var(--card);border:1px solid var(--line);padding:14px 16px;font:12px var(--sans);color:var(--soft);display:flex;flex-direction:column;gap:2px}
+.lg-stat b{font:600 24px var(--serif);color:var(--ink);margin:2px 0}
+.lg-stat.pos{background:var(--ok-bg);border:1.5px dashed var(--ok-line);color:var(--ok)}
+.lg-stat.pos b{color:var(--ok)}
+.lg-stat.neg{background:var(--conf-bg);border:1.5px dashed var(--conf-line);color:var(--conf-text)}
+.lg-stat.neg b{color:var(--conf-text)}
+.lg-stat .lk{padding:3px 8px;box-shadow:none;color:var(--ink)}
+.lg-viewer{margin:-8px 0 18px;display:flex;gap:6px;align-items:center}
+.lg-group{margin-bottom:22px}
+.lg-group h3{font:400 13px var(--mono);letter-spacing:.06em;color:var(--soft);margin-bottom:10px}
+.lg-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;width:100%;text-align:left;padding:12px 16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;font-family:var(--serif);color:var(--ink)}
+.lg-row:hover{border-color:var(--ink)}
+.lg-row>span{display:block;min-width:0}
+.lg-row .t{display:block;font-size:16px;font-weight:600}
+.lg-row .m{display:block;font:13px/1.5 var(--sans);color:var(--soft);margin-top:4px}
+.lg-row .a{display:block;font:600 16px var(--sans);text-align:right}
+.lg-row .s{display:block;font:13px var(--sans);color:var(--soft);margin-top:4px;text-align:right;min-height:18px}
+.lg-row .s.fx{color:var(--conf-text)}
+.lg-empty{font:14px var(--sans);color:var(--soft);padding:18px 0}
+
+/* 側欄 */
+.lg-side{position:sticky;top:62px}
+.lg-bal{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font:14px var(--sans)}
+.lg-bal:last-of-type{border-bottom:none}
+.lg-pos{color:var(--ok);font-weight:600}
+.lg-neg{color:var(--conf-text);font-weight:600}
+.lg-zero{font-weight:600}
+.lg-rateline{font:600 18px var(--serif);margin-bottom:6px}
+.lg-rateline .lg-neg{font:500 14px var(--sans)}
+.lg-memo{background:var(--memo);border:1px solid var(--memo-line);padding:12px 14px;font:13px/1.7 var(--sans);margin-bottom:22px}
+.lg-x{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:var(--soft);vertical-align:middle}
+.lg-x:hover{background:var(--board);color:var(--ink)}
+.lg-aside{margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lg-aside .lk{padding:3px 8px;box-shadow:none}
+
+/* 結算 */
+.lg-box{background:var(--card);border:1px solid var(--line);padding:16px 18px;margin-bottom:22px;font-family:var(--sans)}
+.lg-box h3,.lg-sec h3{font:600 18px var(--serif);margin-bottom:10px}
+.lg-rate{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:16px var(--sans);margin-bottom:10px}
+.lg-rate .inp{width:120px}
+.lg-sec{margin-bottom:26px;font-family:var(--sans)}
+.lg-sec .lg-h{margin-top:20px}
+.lg-sec>.meta{margin:8px 0}
+.lg-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line)}
+.lg-table{width:100%;min-width:540px;border-collapse:collapse;font:14px var(--sans)}
+.lg-table th,.lg-table td{padding:11px 14px;text-align:left;font-weight:400;border-top:1px solid var(--line);vertical-align:top}
+.lg-table thead th{background:var(--board);font-weight:500;border-top:none}
+.lg-table tbody th{font-weight:500}
+.lg-table .num{text-align:right}
+.lg-table .tot th,.lg-table .tot td{border-top:1.5px solid var(--ink);background:var(--paper);font-weight:600}
+.lg-pay{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;font:16px var(--sans)}
+.lg-pay>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-weight:500}
+.lg-pay b{font:600 18px var(--serif)}
+.lg-pay.done{background:var(--ok-bg);border:1.5px dashed var(--ok-line)}
+.lg-pay.done .meta{color:var(--ok)}
+
+/* 記一筆 */
+.lg-seg2{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink)}
+.lg-seg2 button{min-height:42px;font:15px var(--sans);background:#fff;color:#302A25}
+.lg-seg2 button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:500}
+.lg-people{border:none;margin:0;padding:0;min-width:0}
+.lg-people label{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px;border:1px solid var(--line);border-top:none;font:15px var(--sans);color:var(--soft)}
+.lg-people legend+label{border-top:1px solid var(--line)}
+.lg-people label.on{background:var(--paper);color:var(--ink)}
+.lg-people input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.lg-people .amt{margin-left:auto;font-weight:600;white-space:nowrap}
+.lg-people .inp{margin-left:auto;width:130px;height:36px;text-align:right}
+.lg-del{margin-right:auto;display:inline-flex;gap:6px;align-items:center}
+.lg-paytext{font:14px/1.8 var(--sans)}
+
+/* 卡片上的帳本列 */
+.lg-card{margin:0 18px 12px;border:1px dashed var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:12px var(--sans);color:var(--soft)}
+.lg-card .act{margin-left:auto;border:1px solid var(--soft);background:var(--card);padding:5px 10px;font-size:12px;color:var(--ink);display:inline-flex;gap:4px;align-items:center}
+body.reading .lg-card .act{display:inline-flex}
+
+@media (max-width:1180px){.lg-side{position:static}}
+@media (max-width:719px){
+  .lg-view button{padding:0 12px}
+  .lg-intro{padding:20px 18px}
+  .lg-row .a,.lg-row .s{text-align:left}
+  .lg-people .inp{width:110px}
+}
+@media print{#ledger,.lg-view,.lg-card,.lg-aside{display:none!important}}
