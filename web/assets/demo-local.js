@@ -20,11 +20,11 @@ function action(d,name,a){
  const day=id=>{const x=d.days.find(x=>x.id===id);if(!x)throw Error('not_found');return x;};
  switch(name){
  case 'get_trip':{const {receipts,...view}=d;return view;}
- case 'editor_write_once':if(Object.hasOwn(d.receipts,a.p_operation))return d.receipts[a.p_operation];{const r=action(d,a.p_action,a.p_args);d.receipts[a.p_operation]=r??null;return r;}
+ case 'editor_write_once':if(Object.hasOwn(d.receipts,a.p_operation))return d.receipts[a.p_operation];{const r=action(d,a.p_action,a.p_args);d.receipts[a.p_operation]=copy(r??null);return r;}
  case 'add_item':{day(a.p_day);const x=item(a.p_day,a.p_kind,a.p_title,d.items.filter(i=>i.day_id===a.p_day).length);d.items.push(x);return x;}
  case 'update_item':{const x=find(a.p_item);Object.assign(x,a.p_patch);for(const k of Object.keys(a.p_patch))x.field_versions[k]=(x.field_versions[k]||0)+1;return {item:x,conflicts:[]};}
  case 'delete_item':d.items=d.items.filter(x=>x.id!==a.p_item);d.memos=d.memos.filter(x=>x.item_id!==a.p_item);return true;
- case 'duplicate_item':{const x={...copy(find(a.p_item)),id:uid()};x.sort+=0.5;d.items.push(x);return x;}
+ case 'duplicate_item':{const x={...copy(find(a.p_item)),id:uid(),visit_status:'unknown',visited_at:null,stay_min:null,queue_min:null,actual_minor:null};x.sort+=0.5;d.items.push(x);return x;}
  case 'move_item':{const x=find(a.p_item);day(a.p_day);const list=d.items.filter(i=>i.day_id===a.p_day&&i.id!==x.id).sort((a,b)=>a.sort-b.sort);x.day_id=a.p_day;list.splice(Math.max(0,a.p_index),0,x);list.forEach((i,n)=>i.sort=n);return true;}
  case 'set_visit':{const x=find(a.p_item);if(!['went','skipped','unknown'].includes(a.p_status))throw Error('invalid_status');if(a.p_status==='went'){if(x.visit_status!=='went'||!x.visited_at)x.visited_at=new Date().toISOString();}else{x.visited_at=null;x.stay_min=null;x.queue_min=null;}x.visit_status=a.p_status;if(a.p_actual_minor!=null)x.actual_minor=a.p_actual_minor;return x;}
  case 'set_experience':{const x=find(a.p_item),st=a.p_stay_min??null,qu=a.p_queue_min??null;if(x.kind==='note')throw Error('invalid_kind');if(x.visit_status!=='went')throw Error('not_visited');if((st!==null&&(!Number.isInteger(st)||st<1||st>1440))||(qu!==null&&(!Number.isInteger(qu)||qu<0||qu>600)))throw Error('invalid_minutes');x.stay_min=st;x.queue_min=qu;return x;}
