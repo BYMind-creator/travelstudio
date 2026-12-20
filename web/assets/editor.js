@@ -84,7 +84,7 @@ function setSync(s) {
 }
 
 /* ---------- 寫入（排隊、重試） ---------- */
-const retryable = new Set(['add_memo','duplicate_item','toggle_stamp','add_day','add_item','update_item','delete_item','move_item','set_visit','delete_memo','update_trip','remove_day','set_day_subtitle','create_stamp_type','delete_stamp_type','set_share_page','set_visibility','remove_collaborator','revoke_invites','expense_save','expense_delete','split_enable','fx_rate_set','settlement_mark','settlement_undo','participant_remove']);
+const retryable = new Set(['add_memo','duplicate_item','toggle_stamp','add_day','add_item','update_item','delete_item','move_item','set_visit','set_experience','delete_memo','update_trip','remove_day','set_day_subtitle','create_stamp_type','delete_stamp_type','set_share_page','set_visibility','remove_collaborator','revoke_invites','expense_save','expense_delete','split_enable','fx_rate_set','settlement_mark','settlement_undo','participant_remove']);
 let queueScope = null, flushing = false, pendingWrites = 0, fallbackLock = Promise.resolve();
 function queueDb() {
   return new Promise((resolve,reject) => {
