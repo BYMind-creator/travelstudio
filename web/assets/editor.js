@@ -82,29 +82,84 @@ function setSync(s) {
 }
 
 /* ---------- 寫入（排隊、重試） ---------- */
-async function write(name, args, opts) {
-  opts = opts || {};
-  if (!navigator.onLine) { queue.push({ name, args }); setSync('offline'); return null; }
-  setSync('saving');
+const retryable = new Set(['add_memo','duplicate_item','toggle_stamp','add_day']);
+let queueScope = null, flushing = false, pendingWrites = 0;
+function queueDb() {
+  return new Promise((resolve,reject) => {
+    const r = indexedDB.open('ts-editor-outbox',1);
+    r.onupgradeneeded = () => r.result.createObjectStore('queues');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function queueStorage(scope, value) {
+  const db = await queueDb();
   try {
-    const r = await rpc(name, args);
-    setSync('saved');
-    if (!opts.noReload) scheduleReload(0);
-    return r;
-  } catch (e) {
-    if (isNetErr(e)) { queue.push({ name, args }); setSync('offline'); toast(t('queued')); return null; }
-    setSync('saved'); toast(errMsg(e)); scheduleReload(0); throw e;
+    return await new Promise((resolve,reject) => {
+      const tx = db.transaction('queues',value === undefined ? 'readonly' : 'readwrite');
+      const store = tx.objectStore('queues');
+      const r = value === undefined ? store.get(scope) : store.put(value,scope);
+      tx.oncomplete = () => resolve(r.result);
+      tx.onerror = tx.onabort = () => reject(tx.error || new Error('outbox_failed'));
+    });
+  } finally { db.close(); }
+}
+async function restoreQueue() {
+  const scope = session && session.user.id + ':' + tripId;
+  if (!scope || scope === queueScope) return;
+  const saved = await queueStorage(scope);
+  queue.splice(0,queue.length,...(Array.isArray(saved) ? saved : []));
+  queueScope = scope;
+  if (queue.length) setSync('offline');
+}
+async function sendOperation(op) {
+  if (retryable.has(op.name)) return rpc('editor_write_once',{p_operation:op.id,p_action:op.name,p_args:op.args});
+  return rpc(op.name,op.args);
+}
+async function write(name,args,opts) {
+  opts = opts || {};
+  if (!retryable.has(name)) {
+    if (!navigator.onLine) { const e = new Error('network'); toast(errMsg(e)); throw e; }
+    setSync('saving');
+    try { const r = await rpc(name,args); setSync('saved'); if (!opts.noReload) scheduleReload(0); return r; }
+    catch(e) { setSync('saved'); toast(errMsg(e)); throw e; }
   }
+  if (pendingWrites || flushing) { const e = new Error('write_in_progress'); toast(errMsg(e)); throw e; }
+  pendingWrites++;
+  try {
+    await restoreQueue();
+    if (!queueScope || queueScope !== session?.user.id + ':' + tripId) throw new Error('not_signed_in');
+    const scope = queueScope;
+    const op = {id:crypto.randomUUID(),name,args};
+    await queueStorage(scope,[...queue,op]);
+    queue.push(op);
+    if (!navigator.onLine || queue.length > 1) { setSync('offline'); return null; }
+    setSync('saving');
+    let result;
+    try { result = await sendOperation(op); }
+    catch(e) {
+      if (isNetErr(e)) { setSync('offline'); toast(t('queued')); return null; }
+      await queueStorage(scope,queue.slice(1)); queue.shift(); setSync('saved'); throw e;
+    }
+    await queueStorage(scope,queue.slice(1)); queue.shift();
+    setSync('saved'); if (!opts.noReload) scheduleReload(0); return result;
+  } catch(e) { toast(errMsg(e)); throw e; }
+  finally { pendingWrites--; }
 }
 async function flushQueue() {
-  if (!queue.length || !navigator.onLine) return;
-  setSync('saving');
-  while (queue.length) {
-    const op = queue[0];
-    try { await rpc(op.name, op.args); queue.shift(); }
-    catch (e) { if (isNetErr(e)) { setSync('offline'); return; } queue.shift(); toast(errMsg(e)); }
-  }
-  setSync('saved'); scheduleReload(0);
+  if (flushing || pendingWrites || !navigator.onLine || !session || !queueScope || queueScope !== session.user.id + ':' + tripId) return;
+  flushing = true;
+  const scope = queueScope;
+  try {
+    while (queue.length && session && scope === session.user.id + ':' + tripId) {
+      const op = queue[0]; setSync('saving');
+      try { await sendOperation(op); }
+      catch(e) { setSync('offline'); toast(errMsg(e)); return; }
+      await queueStorage(scope,queue.slice(1)); queue.shift();
+    }
+    setSync(queue.length ? 'offline' : 'saved'); scheduleReload(0);
+  } catch(e) { setSync('offline'); toast(errMsg(e)); }
+  finally { flushing = false; }
 }
 window.addEventListener('online', flushQueue);
 window.addEventListener('offline', () => setSync('offline'));
@@ -971,6 +1026,7 @@ async function init() {
   try {
     const { data: s } = await sb.auth.getSession(); session = s.session;
     await load();
+    if (session && canEdit()) { try { await restoreQueue(); flushQueue(); } catch (e) { toast(errMsg(e)); } }
   } catch (e) {
     if (/forbidden/.test(e.message)) return fatal(t('noAccess'), session ? t('noAccessBody') : t('noAccessLogin'));
     return fatal(t('loadFailed'), errMsg(e));
@@ -983,7 +1039,7 @@ async function init() {
   if (session) rpc('touch_activity').catch(() => {});   // 記錄最後活動時間（匿名帳號 12 個月無活動才清理；一天最多記一次）
   resumePending();
   startRealtime();
-  sb.auth.onAuthStateChange((ev, s) => { const was = session && session.user.id; session = s; if (s && s.user.id !== was) scheduleReload(0); });
+  sb.auth.onAuthStateChange((ev, s) => { const was = session && session.user.id; session = s; if ((s && s.user.id) !== was) { queue.splice(0); queueScope = null; if (s) scheduleReload(0); } });
 }
 // 給帳本（ledger.js）用的接口：帳本是另一個檔案，透過這裡使用編輯器的資料與工具
 window.TS_ED = { tripId, rpc, write, toast, errMsg, esc, ic, money, digits, toMinor, toMajor, parse, iso, CURRENCIES, confirmBox, copyText, render,
