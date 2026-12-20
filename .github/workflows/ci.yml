@@ -66,6 +66,7 @@ jobs:
           for test in editor home templates share vercel legal split ai; do
             node "tests/$test-test.js" ./shots
           done
+          node tests/demo-test.js
           node tests/ai-plan-test.mjs
           node tests/preview-cache-test.mjs
       - name: Upload diagnostics
