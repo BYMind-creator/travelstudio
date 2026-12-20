@@ -112,6 +112,21 @@
 </dialog>
 
 <!-- 實際花費 -->
+<dialog class="dlg" id="expDlg" aria-labelledby="exTitle">
+  <form id="expForm" novalidate>
+    <div class="dlg-h"><span class="mono">ON THE ROAD</span><h2 id="exTitle" data-i="expTitle"></h2></div>
+    <div class="dlg-b">
+      <label class="fl" for="exStay" data-i="stayLabel"></label>
+      <input class="inp" id="exStay" type="number" min="1" max="1440" step="1" inputmode="numeric">
+      <label class="fl" for="exQueue" data-i="queueLabel"></label>
+      <input class="inp" id="exQueue" type="number" min="0" max="600" step="1" inputmode="numeric">
+      <p class="err" id="exErr" role="alert" hidden data-i="vMinutes"></p>
+      <p class="hint" data-i="expHint"></p>
+    </div>
+    <div class="dlg-f"><button type="button" class="bl" data-act="closeDlg" data-i="cancel"></button><button class="bd" data-i="save"></button></div>
+  </form>
+</dialog>
+
 <dialog class="dlg" id="actualDlg" aria-labelledby="acLabel">
   <form id="actualForm" novalidate>
     <div class="dlg-h"><span class="mono">ACTUAL</span><h2 data-i="recordActual"></h2></div>
