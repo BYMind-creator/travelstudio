@@ -51,23 +51,23 @@ reset role;
 insert into storage.objects(bucket_id,name) values ('trip-photos-private','f3600000-0000-4000-8000-000000000010/private.jpg');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"f3600000-0000-4000-8000-000000000003","role":"authenticated"}';
-do $ begin
+do $$ begin
  if not exists(select 1 from storage.objects where bucket_id='trip-photos-private') then raise exception 'viewer private photo denied'; end if;
-end $;
+end $$;
 set local request.jwt.claims = '{"sub":"f3600000-0000-4000-8000-000000000004","role":"authenticated"}';
-do $ begin
+do $$ begin
  if exists(select 1 from storage.objects where bucket_id='trip-photos-private') then raise exception 'private photo leaked'; end if;
-end $;
+end $$;
 reset role;
 set local role anon;
-do $ begin
+do $$ begin
  if exists(select 1 from storage.objects where bucket_id='trip-photos-private') then raise exception 'anonymous private photo leaked'; end if;
-end $;
+end $$;
 reset role;
 -- A transaction receipt must return the same result without repeating the mutation.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"f3600000-0000-4000-8000-000000000001","role":"authenticated"}';
-do $ declare a jsonb; b jsonb; begin
+do $$ declare a jsonb; b jsonb; begin
  a := public.editor_write_once('f3600000-0000-4000-8000-000000000099','update_trip','{"p_trip":"f3600000-0000-4000-8000-000000000010","p_patch":{"title":"receipt fixture"}}');
  b := public.editor_write_once('f3600000-0000-4000-8000-000000000099','update_trip','{"p_trip":"f3600000-0000-4000-8000-000000000010","p_patch":{"title":"receipt fixture"}}');
  if a is distinct from b then raise exception 'receipt mismatch'; end if;
@@ -76,7 +76,7 @@ do $ declare a jsonb; b jsonb; begin
   raise exception 'unexpected replay success';
  exception when others then if sqlerrm <> 'operation_mismatch' then raise; end if;
  end;
-end $;
+end $$;
 reset role;
 update public.trips set visibility='link' where id='f3600000-0000-4000-8000-000000000010';
 set local role anon;
