@@ -205,6 +205,12 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
     finally { db.close(); }
   });
   ok(persisted.flat().some(op => op.name === 'add_memo' && op.args.p_body === '離線時寫的'), '9 離線備忘已持久化到 IndexedDB');
+  await p.click('#sync');
+  await p.waitForSelector('#outboxRecovery[open]');
+  ok(await p.locator('#outboxRows').innerText().then(s=>s.includes('add_memo')), '9 復原視窗顯示待同步備忘');
+  const pendingBackup = await p.evaluate(async()=>JSON.parse(await window.TS_OUTBOX.exportPending()));
+  ok(pendingBackup.operations.some(op=>op.args.p_body==='離線時寫的'), '9 復原備份包含待同步內容');
+  await p.click('#outboxRecovery [data-recovery=close]');
   await p.context().setOffline(false);
   await p.waitForSelector('.pc:has-text("TOPKART") .memo .row:has-text("離線時寫的")', { timeout: 8000 });
   ok(await p.locator('#sync.saved').count() === 1, '9 恢復連線自動送出');
