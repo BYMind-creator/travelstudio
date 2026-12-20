@@ -20,6 +20,7 @@ export async function POST(request) {
       SUPABASE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY,
       AI_PROVIDER: process.env.AI_PROVIDER,
       AI_FALLBACK: process.env.AI_FALLBACK,
+      AI_PAGE_CHARS: process.env.AI_PAGE_CHARS,
       ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
       ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL,
       ANTHROPIC_EFFORT: process.env.ANTHROPIC_EFFORT,
