@@ -497,7 +497,11 @@ function card(i, list, k, conf, d) {
   const visit = tripStarted() && i.kind !== 'note' ? `<div class="visit">${ic('ti-checkbox')}<span>${t('visitQ')}</span>
       <button data-act="visit" data-id="${i.id}" data-v="went" aria-pressed="${i.visit_status === 'went'}" ${canEdit() ? '' : 'disabled'}>${ic('ti-check')}${t('went')}</button>
       <button data-act="visit" data-id="${i.id}" data-v="skipped" aria-pressed="${i.visit_status === 'skipped'}" ${canEdit() ? '' : 'disabled'}>${ic('ti-x')}${t('skipped')}</button>
+      ${i.visit_status === 'unknown' ? `<span class="vu">${t('visitUnknown')}</span>` : ''}
       ${i.actual_minor != null ? `<span>${t('actual')(money(i.actual_minor, i.currency || data.trip.base_currency))}</span>` : ''}
+      ${i.visit_status === 'went' && i.stay_min != null ? `<span class="xp">${ic('ti-clock')}${t('stayQ')} ${t('minShort')(i.stay_min)}</span>` : ''}
+      ${i.visit_status === 'went' && i.queue_min != null ? `<span class="xp">${ic('ti-users')}${t('queueQ')} ${t('minShort')(i.queue_min)}</span>` : ''}
+      ${canEdit() && i.visit_status === 'went' ? `<button class="act" data-act="exp" data-id="${i.id}">${ic('ti-clock')}${t('recordExp')}</button>` : ''}
       ${canEdit() && !(window.TS_LEDGER && window.TS_LEDGER.on()) ? `<button class="act" data-act="actual" data-id="${i.id}">${ic('ti-coin')}${t('recordActual')}</button>` : ''}</div>` : '';
   const who = memberName(i.created_by);
   const leg = legOf(i, list) ? `<div class="leg">${ic(MODE_ICON[ex.leg_mode] || 'ti-clock')}<span>${legText(ex)}</span>${ex.leg_est ? `<span class="ai-est">${t('aiEst')}</span>` : ''}</div>` : '';
@@ -941,6 +945,18 @@ $('actualForm').addEventListener('submit', async e => {
   await write('set_visit', { p_item: it.id, p_status: it.visit_status === 'unknown' ? 'went' : it.visit_status, p_actual_minor: m }).catch(() => {});
 });
 
+/* ---------- 實際體驗：停留與排隊（v36） ---------- */
+let expItem = null;
+$('expForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sv = $('exStay').value.trim(), qv = $('exQueue').value.trim();
+  const st = sv === '' ? null : Number(sv), qu = qv === '' ? null : Number(qv);
+  const bad = (st != null && !(Number.isInteger(st) && st >= 1 && st <= 1440)) || (qu != null && !(Number.isInteger(qu) && qu >= 0 && qu <= 600));
+  if (bad || $('exStay').validity.badInput || $('exQueue').validity.badInput) { $('exErr').hidden = false; return; }
+  $('expDlg').close();
+  await write('set_experience', { p_item: expItem.id, p_stay_min: st, p_queue_min: qu }).catch(() => {});
+});
+
 /* ---------- 確認框 ---------- */
 let confirmFn = null;
 function confirmBox(title, body, ok, fn) { $('cfTitle').textContent = title; $('cfBody').textContent = body; $('cfOk').textContent = ok; confirmFn = fn; $('confirmDlg').showModal(); }
@@ -992,6 +1008,13 @@ document.addEventListener('click', async e => {
       $('acLabel').textContent = t('actualPrompt')(cur);
       $('acInput').value = it.actual_minor != null ? toMajor(it.actual_minor, cur) : '';
       $('acErr').hidden = true; $('actualDlg').showModal(); $('acInput').focus();
+      break;
+    }
+    case 'exp': {
+      expItem = it;
+      $('exStay').value = it.stay_min != null ? it.stay_min : '';
+      $('exQueue').value = it.queue_min != null ? it.queue_min : '';
+      $('exErr').hidden = true; $('expDlg').showModal(); $('exStay').focus();
       break;
     }
     case 'confShift': {
