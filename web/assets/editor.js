@@ -104,9 +104,9 @@ async function queueStorage(scope, value) {
     });
   } finally { db.close(); }
 }
-async function restoreQueue() {
+async function restoreQueue(force = false) {
   const scope = session && session.user.id + ':' + tripId;
-  if (!scope || scope === queueScope) return;
+  if (!scope || (!force && scope === queueScope)) return;
   const saved = await queueStorage(scope);
   queue.splice(0,queue.length,...(Array.isArray(saved) ? saved : []));
   queueScope = scope;
@@ -116,7 +116,21 @@ async function sendOperation(op) {
   if (retryable.has(op.name)) return rpc('editor_write_once',{p_operation:op.id,p_action:op.name,p_args:op.args});
   return rpc(op.name,op.args);
 }
+function withQueueLock(scope, work) {
+  if (!scope) return Promise.reject(new Error('not_signed_in'));
+  if (!navigator.locks) return Promise.reject(new Error('outbox_lock_unavailable'));
+  return navigator.locks.request('ts-outbox:' + scope, {mode:'exclusive'}, async () => {
+    if (scope !== session?.user.id + ':' + tripId) throw new Error('not_signed_in');
+    await restoreQueue(true);
+    return work();
+  });
+}
 async function write(name,args,opts) {
+  if (!retryable.has(name)) return writeLocked(name,args,opts);
+  const scope = session && session.user.id + ':' + tripId;
+  return withQueueLock(scope, () => writeLocked(name,args,opts)).catch(e => { toast(errMsg(e)); throw e; });
+}
+async function writeLocked(name,args,opts) {
   opts = opts || {};
   if (!retryable.has(name)) {
     if (!navigator.onLine) { const e = new Error('network'); toast(errMsg(e)); throw e; }
@@ -133,7 +147,7 @@ async function write(name,args,opts) {
     const op = {id:crypto.randomUUID(),name,args};
     await queueStorage(scope,[...queue,op]);
     queue.push(op);
-    if (!navigator.onLine || queue.length > 1) { setSync('offline'); return null; }
+    if (!navigator.onLine || queue.length > 1) { setSync('offline'); if (navigator.onLine) setTimeout(flushQueue,0); return null; }
     setSync('saving');
     let result;
     try { result = await sendOperation(op); }
@@ -147,6 +161,11 @@ async function write(name,args,opts) {
   finally { pendingWrites--; }
 }
 async function flushQueue() {
+  if (!navigator.onLine || !session) return;
+  const scope = session.user.id + ':' + tripId;
+  try { await withQueueLock(scope, flushQueueLocked); } catch(e) { toast(errMsg(e)); }
+}
+async function flushQueueLocked() {
   if (flushing || pendingWrites || !navigator.onLine || !session || !queueScope || queueScope !== session.user.id + ':' + tripId) return;
   flushing = true;
   const scope = queueScope;
