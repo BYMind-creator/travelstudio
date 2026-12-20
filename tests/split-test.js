@@ -266,6 +266,9 @@ async function addExpense(p, o) {
   await o2.waitForSelector('[data-act=lgCsv]');
   await o2.click('[data-act=lgCsv]'); await o2.waitForSelector('#lgPayDlg[open]'); await o2.click('#lgPayDlg [data-act=lgClose]');
   await o2.click('[data-act=lgGuestAdd]'); await o2.waitForSelector('#lgPayDlg[open]'); await o2.click('#lgPayDlg [data-act=lgClose]');
+  // Event logging is asynchronous; wait for the database, not just the dialog.
+  const eventDeadline = Date.now() + 5000;
+  while (+psql(`select count(*) from public.domain_events where name = 'split_paywall_viewed';`) < 4 && Date.now() < eventDeadline) await new Promise(resolve => setTimeout(resolve,100));
   ok(+psql(`select count(*) from public.domain_events where name = 'split_paywall_viewed';`) === 4, '13 下載 CSV、代記也是付費說明；四次都記了事件');
   ok(o2.errors.length === 0, '13 第二趟頁面無程式錯誤 ' + o2.errors.join(' | '));
 
