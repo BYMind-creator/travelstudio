@@ -241,7 +241,7 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   await rs.locator('[data-share=instagram]').click();
   await p.waitForSelector('#toast.show:has-text("限時動態")', { timeout: 5000 }).then(() => ok(true, '10b IG：複製連結並提示用限動連結貼紙'), () => ok(false, '10b IG 提示'));
   await p.keyboard.press('Escape'); await p.waitForSelector('#shareDlg:not([open])', { state: 'attached' }).catch(() => {});
-  // 邀請預覽卡片（真的 Pages Function 程式）：私人行程也顯示建立者與行程名稱
+  // 公開行程邀請仍有摘要；私人及連結行程不再揭露摘要
   const invPrev = await getText(new URL(invUrl).pathname);
   ok(og(invPrev.text, 'og:title') === 'me 邀你一起編輯「曼谷 4 日吃喝團」' || /邀你一起編輯「曼谷 4 日吃喝團」/.test(og(invPrev.text, 'og:title')), '10 邀請預覽卡片標題含行程名稱 ' + og(invPrev.text, 'og:title'));
   ok(/曼谷 · 4 天/.test(og(invPrev.text, 'og:description')), '10 邀請預覽描述：目的地與天數 ' + og(invPrev.text, 'og:description'));
@@ -329,9 +329,13 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
 
   // ---------- 15. 改為私人 → 陌生人被擋 ----------
   await rpc(U.owner, 'set_visibility', { p_trip: tripId, p_visibility: 'private' });
+  const privatePreview = await getText(new URL(invUrl).pathname);
+  ok(og(privatePreview.text, 'og:title') === '朋友邀你一起編輯旅遊行程' && !privatePreview.text.includes('曼谷 4 日吃喝團'), '15 私人邀請預覽不揭露行程名稱');
   const s2 = await pageAs(browser, U.stranger, `/editor.html?trip=${tripId}&mode=read`);
   ok((await s2.locator('#fatal').innerText()).includes('沒有權限'), '15 私人行程擋下非成員');
   await rpc(U.owner, 'set_visibility', { p_trip: tripId, p_visibility: 'link' });
+  const linkPreview = await getText(new URL(invUrl).pathname);
+  ok(og(linkPreview.text, 'og:title') === '朋友邀你一起編輯旅遊行程', '15 連結行程邀請預覽使用通用文字');
   const s3 = await pageAs(browser, null, `/editor.html?trip=${tripId}&mode=read`);
   ok((await s3.locator('#banner').innerText()).includes('分享給你') && await s3.locator('[data-act=copyPublic]').count() === 0, '15 「知道連結可看」：未登入可唯讀、不能複製');
 
