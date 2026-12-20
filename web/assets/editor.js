@@ -83,7 +83,7 @@ function setSync(s) {
 
 /* ---------- 寫入（排隊、重試） ---------- */
 const retryable = new Set(['add_memo','duplicate_item','toggle_stamp','add_day','add_item','update_item','delete_item','move_item','set_visit','delete_memo','update_trip','remove_day','set_day_subtitle','create_stamp_type','delete_stamp_type','set_share_page','set_visibility','remove_collaborator','revoke_invites','expense_save','expense_delete','split_enable','fx_rate_set','settlement_mark','settlement_undo','participant_remove']);
-let queueScope = null, flushing = false, pendingWrites = 0;
+let queueScope = null, flushing = false, pendingWrites = 0, fallbackLock = Promise.resolve();
 function queueDb() {
   return new Promise((resolve,reject) => {
     const r = indexedDB.open('ts-editor-outbox',1);
@@ -104,6 +104,29 @@ async function queueStorage(scope, value) {
     });
   } finally { db.close(); }
 }
+// Atomic read-modify-write avoids lost updates even without Web Locks.
+async function mutateQueue(scope, change) {
+  const db = await queueDb();
+  try {
+    return await new Promise((resolve,reject) => {
+      const tx = db.transaction('queues','readwrite');
+      const store = tx.objectStore('queues');
+      let next;
+      const r = store.get(scope);
+      r.onsuccess = () => {
+        try { next = change(Array.isArray(r.result) ? r.result : []); store.put(next,scope); }
+        catch(e) { tx.abort(); reject(e); }
+      };
+      tx.oncomplete = () => resolve(next);
+      tx.onerror = tx.onabort = () => reject(tx.error || new Error('outbox_failed'));
+    });
+  } finally { db.close(); }
+}
+async function updateQueue(scope, change) {
+  const next = await mutateQueue(scope,change);
+  if (queueScope === scope && session?.user.id + ':' + tripId === scope) queue.splice(0,queue.length,...next);
+  return next;
+}
 async function restoreQueue(force = false) {
   const scope = session && session.user.id + ':' + tripId;
   if (!scope || (!force && scope === queueScope)) return;
@@ -118,12 +141,16 @@ async function sendOperation(op) {
 }
 function withQueueLock(scope, work) {
   if (!scope) return Promise.reject(new Error('not_signed_in'));
-  if (!navigator.locks) return Promise.reject(new Error('outbox_lock_unavailable'));
-  return navigator.locks.request('ts-outbox:' + scope, {mode:'exclusive'}, async () => {
+  const run = async () => {
     if (scope !== session?.user.id + ':' + tripId) throw new Error('not_signed_in');
     await restoreQueue(true);
     return work();
-  });
+  };
+  if (navigator.locks) return navigator.locks.request('ts-outbox:' + scope, {mode:'exclusive'}, run);
+  // Older browsers serialize locally; atomic IndexedDB edits and server receipts protect cross-tab retries.
+  const next = fallbackLock.then(run,run);
+  fallbackLock = next.catch(() => {});
+  return next;
 }
 async function write(name,args,opts) {
   if (!retryable.has(name)) return writeLocked(name,args,opts);
@@ -145,17 +172,16 @@ async function writeLocked(name,args,opts) {
     if (!queueScope || queueScope !== session?.user.id + ':' + tripId) throw new Error('not_signed_in');
     const scope = queueScope;
     const op = {id:crypto.randomUUID(),name,args};
-    await queueStorage(scope,[...queue,op]);
-    queue.push(op);
+    await updateQueue(scope, list => [...list,op]);
     if (!navigator.onLine || queue.length > 1) { setSync('offline'); if (navigator.onLine) setTimeout(flushQueue,0); return null; }
     setSync('saving');
     let result;
     try { result = await sendOperation(op); }
     catch(e) {
       if (isNetErr(e)) { setSync('offline'); toast(t('queued')); return null; }
-      await queueStorage(scope,queue.slice(1)); queue.shift(); setSync('saved'); throw e;
+      await updateQueue(scope,list => list.filter(x => x.id !== op.id)); setSync('saved'); throw e;
     }
-    await queueStorage(scope,queue.slice(1)); queue.shift();
+    await updateQueue(scope,list => list.filter(x => x.id !== op.id));
     setSync('saved'); if (!opts.noReload) scheduleReload(0); return result;
   } catch(e) { toast(errMsg(e)); throw e; }
   finally { pendingWrites--; }
@@ -174,7 +200,7 @@ async function flushQueueLocked() {
       const op = queue[0]; setSync('saving');
       try { await sendOperation(op); }
       catch(e) { setSync('offline'); toast(errMsg(e)); return; }
-      await queueStorage(scope,queue.slice(1)); queue.shift();
+      await updateQueue(scope,list => list.filter(x => x.id !== op.id));
     }
     setSync(queue.length ? 'offline' : 'saved'); scheduleReload(0);
   } catch(e) { setSync('offline'); toast(errMsg(e)); }
@@ -188,7 +214,16 @@ window.TS_OUTBOX = {
     const scope = session && session.user.id + ':' + tripId;
     return withQueueLock(scope, async () => JSON.stringify({version:1,scope,operations:queue},null,2));
   },
-  retry: flushQueue
+  retry: flushQueue,
+  async discard(id) {
+    const scope = session && session.user.id + ':' + tripId;
+    return withQueueLock(scope, async () => {
+      if (!queue.some(op => op.id === id)) return false;
+      await updateQueue(scope,list => list.filter(op => op.id !== id));
+      setSync(queue.length ? 'offline' : 'saved');
+      return true;
+    });
+  }
 };
 window.addEventListener('offline', () => setSync('offline'));
 window.addEventListener('beforeunload', e => { if (queue.length) { e.preventDefault(); e.returnValue = ''; } });
