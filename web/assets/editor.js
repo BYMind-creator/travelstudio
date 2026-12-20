@@ -185,8 +185,10 @@ window.addEventListener('offline', () => setSync('offline'));
 window.addEventListener('beforeunload', e => { if (queue.length) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- 讀取與即時同步 ---------- */
+const photoDisplay = v => window.TS_PHOTOS.display(v,session?.user.id);
 async function load() {
   data = await rpc('get_trip', { p_trip: tripId });
+  await window.TS_PHOTOS.prepare(sb,data,session?.user.id);
   if (dayIdx >= data.days.length) dayIdx = data.days.length - 1;
   render();
   if (window.TS_LEDGER) window.TS_LEDGER.refresh();   // 帳本另外讀（只有成員拿得到），讀完會再畫一次
@@ -423,7 +425,7 @@ function card(i, list, k, conf, d) {
       <div class="acts edit-only">${i.is_fixed ? '' : `<button data-act="confShift" data-id="${i.id}" data-to="${c.suggest}">${t('shiftTo')(c.suggest)}</button>`}<button data-act="confTransport" data-id="${c.prev.id}">${t('addTransport')}</button><button data-act="confIgnore" data-id="${i.id}" data-key="${esc(c.key)}">${t('ignore')}</button></div></div>` : ''}
     ${hw ? `<div class="hours-warn">${ic('ti-clock-exclamation')} ${hw}</div>` : ''}
     <div class="body">
-      <div class="pola">${safeUrl(ex.photo_url) && !badImgs.has(ex.photo_url) ? `<img src="${esc(ex.photo_url)}" alt="${esc(ex.photo_note || i.title)}" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph">${ic(KIND_ICON[i.kind])}</div>`}
+      <div class="pola">${safeUrl(photoDisplay(ex.photo_url)) && !badImgs.has(ex.photo_url) ? `<img src="${esc(photoDisplay(ex.photo_url))}" alt="${esc(ex.photo_note || i.title)}" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph">${ic(KIND_ICON[i.kind])}</div>`}
         <span class="hand">${esc(ex.photo_note || i.title)}</span></div>
       <div class="info"><h3>${esc(i.title)}${hours}</h3>
         ${ex.desc ? `<p class="desc">${esc(ex.desc)}</p>` : ''}
@@ -542,7 +544,7 @@ function openEditor(id) {
         <div class="row2"><div><label class="fl" for="f_photo">${t('fPhotoUrl')}</label><input class="inp" id="f_photo" inputmode="url" placeholder="https://" value="${esc(ex.photo_url || '')}"></div>
         <div><label class="fl" for="f_upload">${t('fUpload')}</label><input class="inp" type="file" id="f_upload" accept="image/jpeg,image/png,image/webp" style="padding:8px"></div></div>
         <p class="hint">${t('photoHint')}</p>
-        <div class="photo-prev" id="photoPrev">${safeUrl(ex.photo_url) ? `<img src="${esc(ex.photo_url)}" alt="">` : ''}</div>
+        <div class="photo-prev" id="photoPrev">${safeUrl(photoDisplay(ex.photo_url)) ? `<img src="${esc(photoDisplay(ex.photo_url))}" alt="">` : ''}</div>
         <label class="fl" for="f_note">${t('fPhotoNote')}</label><input class="inp" id="f_note" maxlength="40" value="${esc(ex.photo_note || '')}" placeholder="${esc(i.title)}"></div>
       <div class="fsec"><h3>${ic('ti-clock')}${t('fHours')}</h3>
         <div class="row2"><div><label class="fl" for="f_open">${t('fOpen')}</label><input class="inp" type="time" id="f_open" value="${esc(h.open || '')}"></div><div><label class="fl" for="f_close">${t('fClose')}</label><input class="inp" type="time" id="f_close" value="${esc(h.close || '')}"></div></div>
@@ -665,10 +667,13 @@ $('itemBody').addEventListener('change', async e => {
   if (f.size > 5 * 1024 * 1024) { toast(t('photoSize')); e.target.value = ''; return; }
   const path = `${tripId}/${(crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2))}.${f.type.split('/')[1].replace('jpeg', 'jpg')}`;
   toast(t('uploading'));
-  const { error } = await sb.storage.from('trip-photos').upload(path, f, { contentType: f.type, upsert: false });
+  const privateUpload = CFG.PRIVATE_PHOTOS === true && data?.trip?.visibility === 'private';
+  const bucket = privateUpload ? 'trip-photos-private' : 'trip-photos';
+  const { error } = await sb.storage.from(bucket).upload(path, f, { contentType: f.type, upsert: false });
   if (error) { toast(errMsg(error)); return; }
-  const url = sb.storage.from('trip-photos').getPublicUrl(path).data.publicUrl;
-  $('f_photo').value = url; $('photoPrev').innerHTML = `<img src="${esc(url)}" alt="">`; toast(t('uploaded'));
+  const url = privateUpload ? window.TS_PHOTOS.reference(path) : sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  const displayUrl = privateUpload ? await window.TS_PHOTOS.resolve(sb,url,session?.user.id) : url;
+  $('f_photo').value = url; $('photoPrev').innerHTML = displayUrl ? `<img src="${esc(displayUrl)}" alt="">` : ''; toast(t('uploaded'));
 });
 
 /* ---------- 新增卡片 ---------- */
@@ -1058,7 +1063,7 @@ async function init() {
   if (session) rpc('touch_activity').catch(() => {});   // 記錄最後活動時間（匿名帳號 12 個月無活動才清理；一天最多記一次）
   resumePending();
   startRealtime();
-  sb.auth.onAuthStateChange((ev, s) => { const was = session && session.user.id; session = s; if ((s && s.user.id) !== was) { queue.splice(0); queueScope = null; if (s) scheduleReload(0); } });
+  sb.auth.onAuthStateChange((ev, s) => { const was = session && session.user.id; session = s; if ((s && s.user.id) !== was) { window.TS_PHOTOS.clear(); queue.splice(0); queueScope = null; if (s) scheduleReload(0); } });
 }
 // 給帳本（ledger.js）用的接口：帳本是另一個檔案，透過這裡使用編輯器的資料與工具
 window.TS_ED = { tripId, rpc, write, toast, errMsg, esc, ic, money, digits, toMinor, toMajor, parse, iso, CURRENCIES, confirmBox, copyText, render,
