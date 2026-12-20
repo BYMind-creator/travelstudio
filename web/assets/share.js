@@ -12,10 +12,12 @@ const isMobile = isIOS || isAndroid;
 const enc = encodeURIComponent;
 const L = {
   zh: { more: '其他 App…', copy: '複製連結', qr: 'QR code', qrHint: 'WeChat 或當面掃描即可打開', copied: '已複製連結',
+        igHint: '已複製連結。IG 貼文的連結不能點，建議貼到限時動態的「連結」貼紙或個人簡介。',
         menuFb: '點右上角「⋯」，選「在外部瀏覽器開啟」。', menuWeChat: '點右上角「⋯」，選「在瀏覽器打開」。',
         menuLine: '點下方按鈕用瀏覽器開啟。', menuApp: '請把網址貼到 Safari 或 Chrome 開啟。',
         banner: app => `${app} 的內建瀏覽器無法使用 Google 登入。` },
   en: { more: 'More apps…', copy: 'Copy link', qr: 'QR code', qrHint: 'Scan with WeChat or a phone camera', copied: 'Link copied',
+        igHint: 'Link copied. Links in Instagram captions aren\'t clickable — add it with a Story link sticker or in your bio.',
         menuFb: 'Tap "⋯" at the top right and choose "Open in external browser".', menuWeChat: 'Tap "⋯" at the top right and choose "Open in browser".',
         menuLine: 'Tap the button to open in your browser.', menuApp: 'Paste the link into Safari or Chrome.',
         banner: app => `Google sign-in doesn't work in ${app}'s built-in browser.` }
@@ -55,6 +57,13 @@ const appLabel = app => app === 'App' ? 'App' : app;
 
 function inviteUrl(tripId, token) { return new URL(`i/${enc(tripId)}#t=${enc(token)}`, location.href).href; }
 function readUrl(tripId) { return new URL(`t/${enc(tripId)}`, location.href).href; }
+// 分享頁的預設副標：N天N夜N人旅行手帳。人數 7-9、10+ 顯示「多人」，沒填人數就省略。分享頁與編輯器共用同一套規則。
+function subtitle(lang, days, party) {
+  const one = /^\d+$/.test(party || '');
+  if (lang === 'en') { const p = !party ? '' : one ? ` for ${party}` : ' for a group'; return days > 1 ? `${days} days, ${days - 1} nights${p}` : `Day trip${p}`; }
+  const p = !party ? '' : one ? `${party}人` : '多人';
+  return days > 1 ? `${days}天${days - 1}夜${p}旅行手帳` : `一日${p}旅行手帳`;
+}
 
 function copy(s) {
   // 剪貼簿 API 在權限被擋時可能一直不回應；800ms 內沒完成就改用備用方式
@@ -75,8 +84,12 @@ function qrSvg(url) {
 /* 分享按鈕列。ic、esc 由呼叫端提供（同一套圖示與跳脫）。點擊用 data-share，不會和頁面的 data-act 衝突。 */
 function sheet(o) {
   const l = L[o.lang] || L.zh, url = o.url, msg = o.text ? `${o.text} ${url}` : url;
+  // o.pub：公開閱讀頁才放社群貼文按鈕（Threads／Facebook／X／IG）；編輯／檢視邀請連結只走私訊類 App
   const apps = [
     ['line', 'LINE', 'ti-brand-line', '#06C755', `https://line.me/R/share?text=${enc(msg)}`],
+    o.pub ? ['threads', 'Threads', 'ti-brand-threads', '#000000', `https://www.threads.com/intent/post?text=${enc(o.text || '')}&url=${enc(url)}`] : null,
+    o.pub ? ['facebook', 'Facebook', 'ti-brand-facebook', '#0866FF', `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`] : null,
+    o.pub ? ['x', 'X', 'ti-brand-x', '#000000', `https://x.com/intent/tweet?text=${enc(o.text || '')}&url=${enc(url)}`] : null,
     ['whatsapp', 'WhatsApp', 'ti-brand-whatsapp', '#25D366', `https://wa.me/?text=${enc(msg)}`],
     isMobile ? ['messenger', 'Messenger', 'ti-brand-messenger', '#0866FF', `fb-messenger://share/?link=${enc(url)}`] : null,
     ['telegram', 'Telegram', 'ti-brand-telegram', '#229ED9', `https://t.me/share/url?url=${enc(url)}&text=${enc(o.text || '')}`]
@@ -85,6 +98,7 @@ function sheet(o) {
     ? `<button type="button" class="sh-btn sh-more" data-share="native">${o.ic('ti-share-2')}<span>${l.more}</span></button>` : '';
   return `<div class="share-sheet" data-url="${o.esc(url)}" data-text="${o.esc(o.text || '')}" data-title="${o.esc(o.title || '')}">
     <div class="sh-row">${native}${apps.map(a => `<a class="sh-btn" data-share="${a[0]}" href="${o.esc(a[4])}" target="_blank" rel="noopener noreferrer">${o.ic(a[2], 'color:' + a[3])}<span>${a[1]}</span></a>`).join('')}
+      ${o.pub ? `<button type="button" class="sh-btn" data-share="instagram">${o.ic('ti-brand-instagram', 'color:#E1306C')}<span>Instagram</span></button>` : ''}
       <button type="button" class="sh-btn" data-share="copy">${o.ic('ti-copy')}<span>${l.copy}</span></button>
       <button type="button" class="sh-btn" data-share="qr" aria-expanded="false">${o.ic('ti-qrcode')}<span>${l.qr}</span></button></div>
     <div class="sh-qr" hidden><div class="sh-qr-img" role="img" aria-label="QR code"></div><p>${o.ic('ti-brand-wechat', 'color:#07C160')} ${l.qrHint}</p></div>
@@ -99,6 +113,12 @@ function bind(root, onPick) {
     if (ch === 'native') {
       e.preventDefault();
       try { await navigator.share({ title: sh.dataset.title || undefined, text: sh.dataset.text || undefined, url }); onPick && onPick('native', url); } catch (err) { /* 使用者取消 */ }
+    } else if (ch === 'instagram') {
+      // IG 沒有網頁分享網址：先複製連結；手機上再開系統分享選單（可選 IG 限動或私訊）
+      e.preventDefault(); await copy(url); onPick && onPick('instagram', url);
+      if (isMobile && typeof navigator.share === 'function') {
+        try { await navigator.share({ title: sh.dataset.title || undefined, url }); } catch (err) { /* 使用者取消 */ }
+      }
     } else if (ch === 'copy') {
       e.preventDefault(); await copy(url); onPick && onPick('copy', url);
     } else if (ch === 'qr') {
@@ -111,5 +131,5 @@ function bind(root, onPick) {
   });
 }
 
-window.TS_SHARE = { inApp, appLabel, isIOS, isAndroid, isMobile, escapeHref, escapeHint, inviteUrl, readUrl, copy, sheet, bind, qrSvg, L };
+window.TS_SHARE = { inApp, appLabel, isIOS, isAndroid, isMobile, escapeHref, escapeHint, inviteUrl, readUrl, subtitle, copy, sheet, bind, qrSvg, L };
 })();
