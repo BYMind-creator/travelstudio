@@ -180,7 +180,16 @@ async function flushQueueLocked() {
   } catch(e) { setSync('offline'); toast(errMsg(e)); }
   finally { flushing = false; }
 }
+// Retry retained operations when returning to the page. Never silently discard a failed replay.
+window.addEventListener('focus', () => { if (navigator.onLine && session) flushQueue(); });
 window.addEventListener('online', flushQueue);
+window.TS_OUTBOX = {
+  async exportPending() {
+    const scope = session && session.user.id + ':' + tripId;
+    return withQueueLock(scope, async () => JSON.stringify({version:1,scope,operations:queue},null,2));
+  },
+  retry: flushQueue
+};
 window.addEventListener('offline', () => setSync('offline'));
 window.addEventListener('beforeunload', e => { if (queue.length) { e.preventDefault(); e.returnValue = ''; } });
 
