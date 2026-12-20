@@ -335,6 +335,10 @@ async function init() {
     const { data: s } = await sb.auth.getSession();
     const { data, error } = await sb.rpc('get_trip', { p_trip: tripId });
     if (error) return fail(/forbidden/.test(error.message || '') ? t('forbidden') : t('failed'));
+    await window.TS_PHOTOS.prepare(sb,data,s?.session?.user.id);
+    const display = v => window.TS_PHOTOS.display(v,s?.session?.user.id);
+    data.trip.cover_url = display(data.trip.cover_url);
+    for (const i of data.items || []) if (i.extra) i.extra.photo_url = display(i.extra.photo_url);
     render(data);
     if (s && s.session && !data.role) sb.rpc('log_event', { p_name: 'share_opened', p_trip: tripId, p_props: { page: 'trip' } }).then(() => {}, () => {});
   } catch (e) { fail(t('failed')); }
