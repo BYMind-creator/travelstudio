@@ -26,7 +26,8 @@ function action(d,name,a){
  case 'delete_item':d.items=d.items.filter(x=>x.id!==a.p_item);d.memos=d.memos.filter(x=>x.item_id!==a.p_item);return true;
  case 'duplicate_item':{const x={...copy(find(a.p_item)),id:uid()};x.sort+=0.5;d.items.push(x);return x;}
  case 'move_item':{const x=find(a.p_item);day(a.p_day);const list=d.items.filter(i=>i.day_id===a.p_day&&i.id!==x.id).sort((a,b)=>a.sort-b.sort);x.day_id=a.p_day;list.splice(Math.max(0,a.p_index),0,x);list.forEach((i,n)=>i.sort=n);return true;}
- case 'set_visit':{const x=find(a.p_item);x.visit_status=a.p_status;if('p_actual_minor'in a)x.actual_minor=a.p_actual_minor;return x;}
+ case 'set_visit':{const x=find(a.p_item);if(!['went','skipped','unknown'].includes(a.p_status))throw Error('invalid_status');if(a.p_status==='went'){if(x.visit_status!=='went'||!x.visited_at)x.visited_at=new Date().toISOString();}else{x.visited_at=null;x.stay_min=null;x.queue_min=null;}x.visit_status=a.p_status;if(a.p_actual_minor!=null)x.actual_minor=a.p_actual_minor;return x;}
+ case 'set_experience':{const x=find(a.p_item),st=a.p_stay_min??null,qu=a.p_queue_min??null;if(x.kind==='note')throw Error('invalid_kind');if(x.visit_status!=='went')throw Error('not_visited');if((st!==null&&(!Number.isInteger(st)||st<1||st>1440))||(qu!==null&&(!Number.isInteger(qu)||qu<0||qu>600)))throw Error('invalid_minutes');x.stay_min=st;x.queue_min=qu;return x;}
  case 'add_memo':{find(a.p_item);const m={id:uid(),item_id:a.p_item,body:a.p_body,author:'體驗旅人',mine:true,created_at:new Date().toISOString()};d.memos.push(m);return m;}
  case 'delete_memo':d.memos=d.memos.filter(m=>m.id!==a.p_memo);return true;
  case 'set_day_subtitle':day(a.p_day).subtitle=a.p_text;return true;
