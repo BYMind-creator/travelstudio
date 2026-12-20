@@ -61,6 +61,7 @@ jobs:
             node "tests/$test-test.js" ./shots
           done
           node tests/ai-plan-test.mjs
+          node tests/preview-cache-test.mjs
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
