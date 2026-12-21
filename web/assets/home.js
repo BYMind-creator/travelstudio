@@ -118,9 +118,10 @@ async function signIn(pending) {
   if (pending) sess.set(PENDING, pending);
   // 匿名受邀者：綁定到同一個帳號（link），保留編輯紀錄；Email 驗證碼不會離開頁面，直接接續剛才的動作
   window.TS_AUTH.open({ sb, cfg: CFG, lang, ic, esc, link: isAnon(), redirectTo: redirectTo(),
+    beforeRedirect:()=>sess.set(LOGIN_ACCEPT,{at:Date.now(),previous:session?.user.id||null,wasAnon:isAnon()}),
     onSignedIn: async s => {
       session = s;
-      try { await Promise.all([loadConsent(), loadTrips()]); } catch (e) {}
+      try { await recordLoginConsent(); await loadTrips(); } catch (e) {toast(errMsg(e));}
       render(); await resumePending();
     } });
 }
@@ -133,30 +134,27 @@ function readOAuthError() {
 }
 async function signOut() {
   await sb.auth.signOut();
-  session = null; trips = []; members = []; consented = false;
+  session = null; trips = []; members = []; consented = false; $('inlineConsent').hidden=true; consentNext=null; sess.del(LOGIN_ACCEPT);
   render(); toast(t('signedOut'));
 }
 
 /* ---------- 同意（FR-43） ---------- */
-let consentNext = null;
-function askConsent(next) {
-  consentNext = next || null;
-  $('consentDlg').showModal();
+let consentNext=null;
+const LOGIN_ACCEPT='ts-login-terms-accept';
+async function recordLoginConsent(){
+ if(!isFull())return;
+ await loadConsent();
+ if(!consented){await rpc('record_consent',{p_stats:null,p_marketing:false});consented=true;}
+ $('inlineConsent').hidden=true;
 }
-$('cAgree').addEventListener('click', async () => {
-  const btn = $('cAgree'); btn.classList.add('busy');
-  try {
-    // v14：首發不提供「接收新功能與活動通知」（目前沒有任何寄送功能），一律記錄為不同意
-    // 去識別化統計併入隱私權政策（第六條第二項），這裡不另外勾選或標示：傳 null，資料庫沿用上次的選擇，沒選過就依 stats_default
-    await rpc('record_consent', { p_stats: null, p_marketing: false });
-    consented = true; $('consentDlg').close();
-    const n = consentNext; consentNext = null; if (n) await n();
-  } catch (e) { toast(errMsg(e)); } finally { btn.classList.remove('busy'); }
+function askConsent(next){
+ consentNext=next||null;
+ const el=$('inlineConsent');el.hidden=false;el.scrollIntoView({block:'center'});$('inlineConsentAccept').focus();
+}
+$('inlineConsentAccept').addEventListener('click',async()=>{
+ const btn=$('inlineConsentAccept');btn.disabled=true;
+ try{await recordLoginConsent();const n=consentNext;consentNext=null;if(n)await n();}catch(e){toast(errMsg(e));}finally{btn.disabled=false;}
 });
-function consentCancel() { consentNext = null; $('consentDlg').close(); sess.del(PENDING); toast(t('consentRequired')); }
-$('cCancel').addEventListener('click', consentCancel);
-$('consentDlg').addEventListener('cancel', e => { e.preventDefault(); consentCancel(); });
-
 /* 需要完整帳號的動作：未登入 → 登入；未同意 → 同意；然後執行 */
 function withAccount(pending, fn) {
   if (!isFull()) { toast(t('needLogin')); signIn(pending); return; }
@@ -797,10 +795,15 @@ SH.bind(document, (ch) => {
 async function init() {
   render();
   const oauthErr = readOAuthError();
+  const acceptance=sess.get(LOGIN_ACCEPT);sess.del(LOGIN_ACCEPT);
   try {
     const { data } = await sb.auth.getSession(); session = data.session;
     await Promise.all([loadFlags().catch(() => {}), loadCities().catch(() => {}), loadTemplates()]);
-    if (isFull()) await Promise.all([loadConsent(), loadTrips(), loadAiQuota()]);
+    if (isFull()) {
+      await loadConsent();
+      if(!oauthErr&&acceptance&&Date.now()-acceptance.at<10*60*1000&&(!acceptance.previous||acceptance.previous!==session.user.id||acceptance.wasAnon))await recordLoginConsent();
+      await Promise.all([loadTrips(),loadAiQuota()]);
+    }
   } catch (e) { toast(errMsg(e)); }
   loaded = true; render();
   if (oauthErr) {

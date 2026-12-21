@@ -169,10 +169,11 @@ function withPeriods(list) {
 }
 function periodLi(p, hidden) { return `<li class="pd${hidden ? ' more' : ''}">${esc(t('periods')[p])}</li>`; }
 function reviewSummary(i,member) {
- if(!member || i.visit_status!=='went') return '';
- const stars=Number.isInteger(i.rating)&&i.rating>=1&&i.rating<=5 ? '★'.repeat(i.rating)+'☆'.repeat(5-i.rating)+' '+i.rating+'/5' : '';
- const rec=i.recommended===true?(lang==='zh'?'推薦':'Recommend'):i.recommended===false?(lang==='zh'?'不推薦':'Not recommended'):'';
- return stars||rec ? '<span class="lgm" style="display:block;color:var(--ink)">'+esc([stars,rec].filter(Boolean).join(' · '))+'</span>' : '';
+ const rows=i.reviews||[];
+ return rows.map(r=>{const stars=Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5?'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)+' '+r.rating+'/5':'';
+ const rec=r.recommended===true?(lang==='zh'?'推薦':'Recommend'):r.recommended===false?(lang==='zh'?'不推薦':'Not recommended'):'';
+ const src=window.TS_PHOTOS.reviewDisplay(r);
+ return '<span class="lgm" style="display:block;white-space:normal;overflow-wrap:anywhere">'+esc([stars,rec,r.body].filter(Boolean).join(' · '))+(src?'<img src="'+esc(src)+'" alt="'+(lang==='zh'?'實際造訪照片':'Visit photo')+'" loading="lazy" referrerpolicy="no-referrer" style="display:block;max-width:100%;max-height:140px;object-fit:contain">':'')+'</span>';}).join('');
 }
 function itemLi(i, idx, member, leg) {
   const cls = [i.kind === 'note' ? 'note' : '', idx >= 5 ? 'more' : '', member && i.visit_status === 'skipped' ? 'skip' : ''].filter(Boolean).join(' ');
@@ -315,7 +316,7 @@ function sheetDay(day, list, fullUrl, member) {
   const imageUrl=withPhoto&&(safeUrl(withPhoto.extra?.photo_url)?withPhoto.extra.photo_url:templateIllustration(withPhoto));
   const shown = withPeriods(list).filter(x => x.idx < 7);
   const lis = shown.map(({ item, head }) => (head != null ? periodLi(head) : '') +
-    `<li${item.kind === 'note' ? ' class="note"' : ''}><span class="mk"></span><span class="tx">${item.start_time ? `<span class="tm">${esc(hhmm(item.start_time))}</span>` : ''}${esc(item.title)}${reviewSummary(item,member)}</span></li>`).join('');
+    `<li${item.kind === 'note' ? ' class="note"' : ''}><span class="mk"></span><span class="tx">${item.start_time ? `<span class="tm">${esc(hhmm(item.start_time))}</span>` : ''}${esc(item.title)}${reviewSummary({...item,reviews:(item.reviews||[]).filter(r=>r.visibility==='public')},member)}</span></li>`).join('');
   const more = list.length > 7 ? `<li class="more"><a href="${esc(fullUrl)}#day=${n}">${esc(t('lsMore')(list.length - 7))}</a></li>` : '';
   return `<section class="ls-day"><div class="hd"><span class="tag">DAY ${n}</span><h2>${dayTitle(day)}</h2>${hasSub ? `<span class="dt">${esc(t('date')(parse(day.date)))}</span>` : ''}</div>
     <div class="body">${withPhoto ? `<img class="ph" src="${esc(templateImageSrc(imageUrl))}" data-template-fallback="${esc(templateIllustration(withPhoto))}" alt="${esc(t('dayAlt')(n))}" referrerpolicy="no-referrer">` : ''}${templatePhotoCredit(withPhoto?.extra?.photo_url)}<ul>${list.length ? lis + more : `<li class="note"><span class="tx">${esc(t('emptyDay'))}</span></li>`}</ul></div></section>`;

@@ -70,10 +70,10 @@ const hrefs = (p, sel) => p.locator(sel).evaluateAll(els => els.map(e => e.getAt
     const foot = await hrefs(p, 'footer nav.links a[data-i-href]');
     ok(foot.join('|') === `${P}|${T}`, `2 ${tag}首頁頁尾連到 ${P}、${T}（實際 ${foot.join('、')}）`);
     await p.fill('#dest', lang === 'zh' ? '台北' : 'Taipei'); await p.click('#ctaBtn');
-    await p.waitForSelector('#consentDlg[open]');
-    const cl = await hrefs(p, '#consentDlg a[data-i-href]');
-    ok(cl.join('|') === `${P}|${T}` && (await p.locator('#consentDlg [data-i=legalSep]').textContent()) === sep, `2 ${tag}同意畫面的連結與分隔字正確`);
-    ok((await p.locator('#cStat, #cStatNote').count()) === 0 && (await p.locator('#cMkt').count()) === 0 && await p.isChecked('#cNeed'),
+    await p.waitForSelector('#inlineConsent:not([hidden])');
+    const cl = await hrefs(p, '#inlineConsent a[data-i-href]');
+    ok(cl.join('|') === `${P}|${T}` && (await p.locator('#inlineConsent [data-i=legalSep]').textContent()) === sep, `2 ${tag}同意畫面的連結與分隔字正確`);
+    ok((await p.locator('#cStat, #cStatNote').count()) === 0 && (await p.locator('#cMkt').count()) === 0 && (await p.locator('#consentDlg').count())===0,
        `2 ${tag}同意畫面：只有「提供服務」，統計併入隱私權政策不另外勾選或標示，沒有「活動通知」選項`);
     if (lang === 'zh') await p.screenshot({ path: `${SHOTS}/legal_consent.png` });
 

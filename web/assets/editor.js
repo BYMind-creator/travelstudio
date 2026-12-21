@@ -505,12 +505,72 @@ function cardLinks(i) {
     i.remind_on && i.booking_status !== 'booked' ? `<span class="lk">${ic('ti-bell')}${t('remind')(t('md')(parse(i.remind_on)))}</span>` : ''
   ].join('');
 }
+const ownReview=i=>(i.reviews||[]).find(r=>r.mine)||{rating:i.rating??null,recommended:i.recommended??null,visibility:'private'};
+const reviewText=(zh,en)=>lang==='zh'?zh:en;
+const reviewScope=v=>({private:reviewText('僅自己','Only me'),members:reviewText('旅伴可見','Trip members'),public:reviewText('公開行程可見','Public trip')})[v]||'';
+function visibleReview(r){
+ const score=[r.rating!=null?'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)+' '+r.rating+'/5':'',r.recommended===true?t('reviewYes'):r.recommended===false?t('reviewNo'):''].filter(Boolean).join(' · ');
+ const src=window.TS_PHOTOS.reviewDisplay(r);
+ return `<div class="review-entry"><b>${esc(r.mine?reviewText('我的評價','My review'):reviewText('旅伴評價','Traveller review'))}</b><small>${esc(reviewScope(r.visibility))}</small>${score?`<span>${esc(score)}</span>`:''}${r.body?`<p>${esc(r.body)}</p>`:''}${src?`<img class="review-photo" src="${esc(src)}" alt="${esc(reviewText('實際造訪照片','Visit photo'))}" loading="lazy" referrerpolicy="no-referrer">`:''}</div>`;
+}
 function reviewHtml(i) {
-  if (!role() || i.kind === 'note') return '';
-  const active = canEdit() && i.visit_status === 'went';
-  const disabled = active ? '' : 'disabled';
-  const stars = [1,2,3,4,5].map(n => `<button type="button" class="review-star${Number(i.rating)>=n?' filled':''}" data-act="review-rating" data-id="${i.id}" data-v="${n}" aria-label="${esc(t('reviewStars')(n))}" aria-pressed="${i.rating===n}" ${disabled}>${Number(i.rating)>=n?'★':'☆'}</button>`).join('');
-  return `<div class="review"><span class="review-title">${t('reviewTitle')}</span><div class="review-options" role="group" aria-label="${t('reviewRecommend')}"><span>${t('reviewRecommend')}</span>${[true,false].map(v=>`<button type="button" data-act="review-recommend" data-id="${i.id}" data-v="${v}" aria-pressed="${i.recommended===v}" ${disabled}>${v?'✓':'×'} ${t(v?'reviewYes':'reviewNo')}</button>`).join('')}</div><div class="review-options review-stars" role="group" aria-label="${t('reviewRating')}"><span>${t('reviewRating')}</span>${stars}<span class="review-score">${i.rating!=null?t('reviewStars')(i.rating):t('reviewUnrated')}</span></div>${active&&(i.rating!=null||i.recommended!=null)?`<button type="button" class="review-clear" data-act="review-clear" data-id="${i.id}">${t('reviewClear')}</button>`:''}${i.visit_status!=='went'? `<span class="vu">${t('reviewHint')}</span>`:''}</div>`;
+ if(i.kind==='note')return '';
+ const active=canEdit()&&i.visit_status==='went'&&!wantRead, r=ownReview(i), disabled=active?'':'disabled';
+ const others=(i.reviews||[]).filter(x=>!x.mine).map(visibleReview).join('');
+ if(!role())return others?`<div class="review public-review">${others}</div>`:'';
+ const stars=[1,2,3,4,5].map(n=>`<button type="button" class="review-star${Number(r.rating)>=n?' filled':''}" data-act="review-rating" data-id="${i.id}" data-v="${n}" aria-label="${esc(t('reviewStars')(n))}" aria-pressed="${r.rating===n}" ${disabled}>${Number(r.rating)>=n?'★':'☆'}</button>`).join('');
+ return `<div class="review"><span class="review-title">${t('reviewTitle')}</span><div class="review-options" role="group" aria-label="${t('reviewRecommend')}"><span>${t('reviewRecommend')}</span>${[true,false].map(v=>`<button type="button" data-act="review-recommend" data-id="${i.id}" data-v="${v}" aria-pressed="${r.recommended===v}" ${disabled}>${v?'✓':'×'} ${t(v?'reviewYes':'reviewNo')}</button>`).join('')}</div><div class="review-options review-stars" role="group" aria-label="${t('reviewRating')}"><span>${t('reviewRating')}</span>${stars}<span class="review-score">${r.rating!=null?t('reviewStars')(r.rating):t('reviewUnrated')}</span></div>
+ ${active?`<button type="button" data-act="review-details" data-id="${i.id}">${reviewText('評語・照片・公開範圍','Review, photo & visibility')}</button>`:''}
+ ${active&&(r.rating!=null||r.recommended!=null||r.body||r.photo_path||r.photo_data)?`<button type="button" class="review-clear" data-act="review-clear" data-id="${i.id}">${t('reviewClear')}</button>`:''}
+ ${i.visit_status!=='went'?`<span class="vu">${t('reviewHint')}</span>`:''}
+ ${(r.body||r.photo_path||r.photo_data)?visibleReview({...r,mine:true}):''}${others}</div>`;
+}
+let reviewDialog=null;
+function openReviewDetails(i){
+ if(!canEdit()||i.visit_status!=='went'||wantRead)return;
+ const r=ownReview(i);
+ if(!reviewDialog){reviewDialog=document.createElement('dialog');reviewDialog.className='dlg review-dialog';reviewDialog.id='reviewDlg';document.body.append(reviewDialog);}
+ const dlg=reviewDialog;
+ dlg.innerHTML=`<form id="reviewForm"><div class="dlg-h"><h2>${reviewText('旅後評價','Visit review')}</h2><p>${esc(i.title)}</p></div><div class="dlg-b review-form">
+ <label for="reviewBody">${reviewText('實際體驗心得（選填）','Review (optional)')}</label><textarea id="reviewBody" rows="4" maxlength="1000" placeholder="${reviewText('值得去嗎？有什麼想提醒下次的自己？','What would you tell your future self?')}">${esc(r.body||'')}</textarea>
+ <label for="reviewFile">${reviewText('實際造訪照片（選填，1 張，最多 5 MB）','Visit photo (optional, one, max 5 MB)')}</label><input type="file" id="reviewFile" accept="image/jpeg,image/png,image/webp">
+ ${window.TS_PHOTOS.reviewDisplay(r)?`<img class="review-photo" src="${esc(window.TS_PHOTOS.reviewDisplay(r))}" alt=""><label><input type="checkbox" id="reviewRemove"> ${reviewText('移除原本照片','Remove current photo')}</label>`:''}
+ <label for="reviewScope">${reviewText('評價公開範圍','Review visibility')}</label><select id="reviewScope">${['private','members','public'].map(v=>`<option value="${v}" ${r.visibility===v?'selected':''}>${reviewScope(v)}</option>`).join('')}</select>
+ <p class="meta">${reviewText('預設僅自己。公開評價只會顯示在已公開的行程；請只上傳有權使用的照片。','Private by default. Public reviews appear only on public trips; upload photos you may share.')}</p>
+ <label id="reviewPublicNotice" hidden><input type="checkbox" id="reviewPublicAgree"> ${reviewText('我同意在公開行程顯示此評價與照片','I agree to display this review and photo on a public trip')}</label>
+ <p id="reviewError" role="alert" class="meta"></p></div><div class="dlg-f"><button type="button" class="btn-light" id="reviewCancel">${reviewText('取消','Cancel')}</button><button type="submit" class="btn-dark" id="reviewSave">${reviewText('儲存評價','Save review')}</button></div></form>`;
+ const scope=dlg.querySelector('#reviewScope'),notice=dlg.querySelector('#reviewPublicNotice'),agree=dlg.querySelector('#reviewPublicAgree');
+ const sync=()=>{notice.hidden=scope.value!=='public';agree.required=scope.value==='public';if(scope.value!=='public')agree.checked=false;};sync();
+ scope.addEventListener('change',sync);dlg.querySelector('#reviewCancel').onclick=()=>dlg.close();
+ dlg.querySelector('form').onsubmit=async ev=>{
+ ev.preventDefault();const btn=dlg.querySelector('#reviewSave'),err=dlg.querySelector('#reviewError'),file=dlg.querySelector('#reviewFile').files[0];
+ btn.disabled=true;err.textContent='';
+ try{
+ let path=dlg.querySelector('#reviewRemove')?.checked?null:r.photo_path||null,photoData=dlg.querySelector('#reviewRemove')?.checked?null:r.photo_data||null;
+ if(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880)throw Error(reviewText('請選 JPEG、PNG 或 WebP，最多 5 MB。','Choose JPEG, PNG or WebP up to 5 MB.'));
+  if(window.TS_DEMO){photoData=await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(file);});}
+  else {if(!navigator.onLine)throw Error(reviewText('上傳照片需要網路連線。','Photo upload needs a connection.'));
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];path=i.id+'/'+crypto.randomUUID()+'.'+ext;
+  const up=await sb.storage.from('review-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;}
+ }
+ const value={body:dlg.querySelector('#reviewBody').value,visibility:scope.value,photo_path:path};
+ if(window.TS_DEMO)value.photo_data=photoData;
+ await write('set_review',{p_item:i.id,p_field:'details',p_value:value});dlg.close();
+ }catch(e){err.textContent=e.message||reviewText('儲存失敗','Save failed');}finally{btn.disabled=false;}
+ };
+ dlg.showModal();
+}
+function visitHtml(i){
+  return (tripStarted() || (i.reviews||[]).length) && i.kind !== 'note' ? `<div class="visit">${ic('ti-checkbox')}<span>${t('visitQ')}</span>
+      <button data-act="visit" data-id="${i.id}" data-v="went" aria-pressed="${i.visit_status === 'went'}" ${canEdit() ? '' : 'disabled'}>${ic('ti-check')}${t('went')}</button>
+      <button data-act="visit" data-id="${i.id}" data-v="skipped" aria-pressed="${i.visit_status === 'skipped'}" ${canEdit() ? '' : 'disabled'}>${ic('ti-x')}${t('skipped')}</button>
+      ${i.visit_status === 'unknown' ? `<span class="vu">${t('visitUnknown')}</span>` : ''}
+      ${i.actual_minor != null ? `<span>${t('actual')(money(i.actual_minor, i.currency || data.trip.base_currency))}</span>` : ''}
+      ${i.visit_status === 'went' && i.stay_min != null ? `<span class="xp">${ic('ti-clock')}${t('stayQ')} ${t('minShort')(i.stay_min)}</span>` : ''}
+      ${i.visit_status === 'went' && i.queue_min != null ? `<span class="xp">${ic('ti-users')}${t('queueQ')} ${t('minShort')(i.queue_min)}</span>` : ''}
+      ${canEdit() && i.visit_status === 'went' ? `<button class="act" data-act="exp" data-id="${i.id}">${ic('ti-clock')}${t('recordExp')}</button>` : ''}
+      ${canEdit() && !(window.TS_LEDGER && window.TS_LEDGER.on()) ? `<button class="act" data-act="actual" data-id="${i.id}">${ic('ti-coin')}${t('recordActual')}</button>` : ''}${reviewHtml(i)}</div>` : '';
 }
 function card(i, list, k, conf, d) {
   const c = conf[i.id], ex = i.extra || {}, hw = hoursWarn(i, d.date);
@@ -520,15 +580,7 @@ function card(i, list, k, conf, d) {
   const memos = (data.memos || []).filter(m => m.item_id === i.id);
   const links = cardLinks(i);
   const hours = ex.hours && (ex.hours.open || (ex.hours.closed || []).length) ? `<span class="meta">${ex.hours.open ? t('hoursShort')(ex.hours.open, ex.hours.close) : ''}${(ex.hours.closed || []).length ? ` · ${t('closedOn')((ex.hours.closed).map(w => t('wd')[w]).join('、'))}` : ''}</span>` : '';
-  const visit = tripStarted() && i.kind !== 'note' ? `<div class="visit">${ic('ti-checkbox')}<span>${t('visitQ')}</span>
-      <button data-act="visit" data-id="${i.id}" data-v="went" aria-pressed="${i.visit_status === 'went'}" ${canEdit() ? '' : 'disabled'}>${ic('ti-check')}${t('went')}</button>
-      <button data-act="visit" data-id="${i.id}" data-v="skipped" aria-pressed="${i.visit_status === 'skipped'}" ${canEdit() ? '' : 'disabled'}>${ic('ti-x')}${t('skipped')}</button>
-      ${i.visit_status === 'unknown' ? `<span class="vu">${t('visitUnknown')}</span>` : ''}
-      ${i.actual_minor != null ? `<span>${t('actual')(money(i.actual_minor, i.currency || data.trip.base_currency))}</span>` : ''}
-      ${i.visit_status === 'went' && i.stay_min != null ? `<span class="xp">${ic('ti-clock')}${t('stayQ')} ${t('minShort')(i.stay_min)}</span>` : ''}
-      ${i.visit_status === 'went' && i.queue_min != null ? `<span class="xp">${ic('ti-users')}${t('queueQ')} ${t('minShort')(i.queue_min)}</span>` : ''}
-      ${canEdit() && i.visit_status === 'went' ? `<button class="act" data-act="exp" data-id="${i.id}">${ic('ti-clock')}${t('recordExp')}</button>` : ''}
-      ${canEdit() && !(window.TS_LEDGER && window.TS_LEDGER.on()) ? `<button class="act" data-act="actual" data-id="${i.id}">${ic('ti-coin')}${t('recordActual')}</button>` : ''}${reviewHtml(i)}</div>` : '';
+  const visit=visitHtml(i);
   const who = memberName(i.created_by);
   const leg = legOf(i, list) ? `<div class="leg">${ic(MODE_ICON[ex.leg_mode] || 'ti-clock')}<span>${legText(ex)}</span>${ex.leg_est ? `<span class="ai-est">${t('aiEst')}</span>` : ''}</div>` : '';
   return `<article class="pc${c ? ' conf' : ''}" id="item-${i.id}"><i class="tape" style="background:${c ? '#C9733B' : TAPES[k % TAPES.length]}" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i>
@@ -574,7 +626,7 @@ function ticket(i, list, k) {
       <button class="edit" data-act="up" data-id="${i.id}" aria-label="${t('up')}" ${k === 0 ? 'disabled' : ''}>${ic('ti-arrow-up')}</button>
       <button class="edit" data-act="down" data-id="${i.id}" aria-label="${t('down')}" ${k === list.length - 1 ? 'disabled' : ''}>${ic('ti-arrow-down')}</button>
       <button class="edit" data-act="edit" data-id="${i.id}" aria-label="${t('edit')}">${ic('ti-pencil')}</button>
-      <button class="edit" data-act="del" data-id="${i.id}" aria-label="${t('remove')}">${ic('ti-trash')}</button></span></div>`;
+      <button class="edit" data-act="del" data-id="${i.id}" aria-label="${t('remove')}">${ic('ti-trash')}</button></span>${visitHtml(i)}</div>`;
 }
 function renderAside() {
   const d = day(); if (!d) return;
@@ -1029,22 +1081,25 @@ document.addEventListener('click', async e => {
     case 'moveTo': $('moveDlg').close(); await write('move_item', { p_item: moveItemId, p_day: a.dataset.day, p_index: 9999 }).catch(() => {}); toast(t('moved')); break;
     case 'dup': await write('duplicate_item', { p_item: id }).catch(() => {}); break;
     case 'del': confirmBox(t('delItemTitle'), t('delItemBody')(it.title), t('remove'), () => write('delete_item', { p_item: id }).catch(() => {})); break;
-    case 'visit': await write('set_visit', { p_item: id, p_status: it.visit_status === a.dataset.v ? 'unknown' : a.dataset.v }).catch(() => {}); break;
+    case 'visit': {
+      const status=it.visit_status===a.dataset.v?'unknown':a.dataset.v;
+      const save=()=>write('set_visit',{p_item:id,p_status:status}).catch(()=>{});
+      if(!window.TS_DEMO&&it.visit_status==='went'&&status!=='went')confirmBox(reviewText('取消實際造訪？','Undo visit?'),reviewText('此站的所有旅伴評價將一併清除。','All traveller reviews for this stop will be cleared.'),reviewText('確認','Confirm'),save);else await save(); break;
+    }
     case 'review-rating': {
       if(!canEdit() || it?.visit_status!=='went') break;
       const n=Number(a.dataset.v);
-      await write('set_review',{p_item:id,p_field:'rating',p_value:it.rating===n?null:n}).catch(()=>{}); break;
+      await write('set_review',{p_item:id,p_field:'rating',p_value:ownReview(it).rating===n?null:n}).catch(()=>{}); break;
     }
     case 'review-recommend': {
       if(!canEdit() || it?.visit_status!=='went') break;
       const v=a.dataset.v==='true';
-      await write('set_review',{p_item:id,p_field:'recommended',p_value:it.recommended===v?null:v}).catch(()=>{}); break;
+      await write('set_review',{p_item:id,p_field:'recommended',p_value:ownReview(it).recommended===v?null:v}).catch(()=>{}); break;
     }
+    case 'review-details': openReviewDetails(it); break;
     case 'review-clear': {
       if(!canEdit() || it?.visit_status!=='went') break;
-      // Clear individual fields through the same retry-safe RPC; pressing a selected choice also clears it.
-      try {if(it.rating!=null) await write('set_review',{p_item:id,p_field:'rating',p_value:null});
-      if(it.recommended!=null) await write('set_review',{p_item:id,p_field:'recommended',p_value:null});} catch(_){} break;
+      confirmBox(reviewText('清除我的評價？','Clear my review?'),reviewText('星等、推薦、評語及照片都會移除。','Remove rating, recommendation, text and photo.'),t('reviewClear'),()=>write('set_review',{p_item:id,p_field:'clear',p_value:null}).catch(()=>{})); break;
     }
     case 'actual': {
       const cur = it.currency || data.trip.base_currency;

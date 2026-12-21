@@ -152,8 +152,6 @@ function watch(p) {
   await p.click('#authDlg [data-auth=email]');
   await p.fill('#authEmail', 'mina.tw@example.com'); await p.click('#authDlg .auth-primary');
   await p.fill('#authCode', '123456'); await p.click('#authDlg .auth-primary');
-  await p.waitForSelector('#consentDlg[open]');
-  await p.click('#cAgree');
   await p.waitForSelector('#tplDlg[open]');
   ok((await p.locator('#tplDlgLead').innerText()).includes('釜山·大邱·慶州') && (await p.locator('#tplDlgLead').innerText()).includes('5 天'), '4 登入並同意後，接續打開「什麼時候出發」');
   await p.click('#tplOk');
