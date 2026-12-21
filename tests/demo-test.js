@@ -15,7 +15,7 @@ require('node:child_process').execFileSync(process.execPath,[require('node:path'
   const templates=await page.evaluate(()=>window.TS_DEMO_TEMPLATES);
   assert.equal(templates.length,10);
   assert.equal(await page.locator('#demoTemplate option').count(),11);
-  let days=0,cards=0,photos=0,notes=0,maps=0,sites=0,bookings=0,nights=0;
+  let days=0,cards=0,photos=0,notes=0,maps=0,sites=0,bookings=0,nights=0,descs=0;
   for(const s of templates){
    const id='d3600000-0000-4000-8001-'+String(s.sort).padStart(12,'0');
    if(await page.locator('#demoTemplate').inputValue()!==id){await Promise.all([page.waitForURL(u=>u.searchParams.get('trip')===id),page.locator('#demoTemplate').selectOption(id)]);}
@@ -32,11 +32,12 @@ require('node:child_process').execFileSync(process.execPath,[require('node:path'
      assert.equal(i.title,w.title);assert.equal(i.kind,w.kind);assert.equal(i.start_time,w.start??null);assert.equal(i.is_fixed,w.fixed??false);assert.equal(i.booking_status,w.booking??null);assert.equal(i.booking_url,w.booking_url??null);
      for(const [k,v] of Object.entries({photo_url:w.photo,map_url:w.map,site_url:w.site,desc:w.desc,mode:w.mode,duration:w.duration}))assert.equal(i.extra[k],v);
      if(w.nights){nights++;assert.equal(i.end_day_id,d.days[n+w.nights-1].id)}
-     photos+=!!w.photo;maps+=!!w.map;sites+=!!w.site;bookings+=!!w.booking_url;
+     if(w.kind!=='note')assert.ok(w.desc?.trim(), 'Missing template description: '+w.title);
+     descs+=!!w.desc;photos+=!!w.photo;maps+=!!w.map;sites+=!!w.site;bookings+=!!w.booking_url;
     }
    }
   }
-  assert.deepEqual([days,cards,photos,notes,maps,sites,bookings,nights],[58,264,38,63,112,27,12,7]);
+  assert.deepEqual([days,cards,photos,notes,maps,sites,bookings,nights,descs],[58,264,38,63,146,27,12,7,237]);
   // Keep the existing legacy demo regression; its independent IndexedDB record is preserved.
   await page.goto('http://127.0.0.1:8770/demo.html?trip=d3600000-0000-4000-8000-000000000001');
   await page.waitForSelector('#skel[hidden]',{state:'attached'});
