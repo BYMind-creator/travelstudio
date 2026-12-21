@@ -1,0 +1,83 @@
+name: TravelStudio CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'v36/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-contrib
+          python -m pip install psycopg2-binary==2.9.10
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Initialize isolated test database
+        run: |
+          sudo -u postgres /usr/lib/postgresql/16/bin/initdb -D /tmp/ts-ci-db -A trust
+          sudo -u postgres /usr/lib/postgresql/16/bin/pg_ctl -D /tmp/ts-ci-db -o "-p 55432 -k /tmp -c listen_addresses=''" -l /tmp/ts-ci-db/server.log start
+          createdb -h /tmp -p 55432 -U postgres tse2e
+          psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f tests/supabase_stub.sql
+          for f in supabase/migrations/*.sql; do
+            psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Security regression checks
+        run: |
+          psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f tests/db_security_v36_test.sql
+          psql -h /tmp -p 55432 -U postgres -d tse2e -v ON_ERROR_STOP=1 -f tests/db_feedback_test.sql
+          node tests/safe-page-fetch-test.mjs
+          node tests/private-photo-test.mjs
+          node tests/photo-stage-test.mjs
+      - name: Syntax and regression checks
+        run: |
+          set -euo pipefail
+          mkdir -p shots
+          find api lib functions web/assets tests -type f \( -name '*.js' -o -name '*.mjs' \) ! -path '*/vendor/*' -print0 | xargs -0 -n1 node --check
+          # Existing browser tests use su postgres; route only this legacy command through runner sudo.
+          mkdir -p "$RUNNER_TEMP/ts-bin"
+          printf '%s\n' '#!/bin/bash' 'if [[ "$#" == 3 && "$1" == postgres && "$2" == -c ]]; then exec sudo -u postgres bash -c "$3"; fi' 'exit 64' > "$RUNNER_TEMP/ts-bin/su"
+          chmod +x "$RUNNER_TEMP/ts-bin/su"
+          export PATH="$RUNNER_TEMP/ts-bin:$PATH"
+          python tests/shim.py web 8770 tse2e > /tmp/ts-shim.log 2>&1 &
+          shim_pid=$!
+          node tests/fn-server.mjs . 8771 http://127.0.0.1:8770 > /tmp/ts-functions.log 2>&1 &
+          fn_pid=$!
+          trap 'kill "$shim_pid" "$fn_pid" 2>/dev/null || true' EXIT
+          for port in 8770 8771; do
+            for attempt in $(seq 1 30); do
+              if curl -s --max-time 1 "http://127.0.0.1:$port/" -o /dev/null; then break; fi
+              sleep 1
+            done
+            curl -s --max-time 2 "http://127.0.0.1:$port/" -o /dev/null
+          done
+          for test in editor home templates share vercel legal split ai feedback; do
+            node "tests/$test-test.js" ./shots
+          done
+          node tests/demo-test.js
+          node tests/ai-plan-test.mjs
+          node tests/preview-cache-test.mjs
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-diagnostics
+          path: |
+            shots/
+            /tmp/ts-shim.log
+            /tmp/ts-functions.log
+          if-no-files-found: ignore
+          retention-days: 7

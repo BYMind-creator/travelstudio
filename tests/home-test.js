@@ -24,9 +24,8 @@ const ok = (c, n) => { results.push(`${c ? 'PASS' : 'FAIL'}  ${n}`); if (!c) fai
   await p.click('#authDlg [data-auth=email]');
   await p.fill('#authEmail', 'ken.tw@example.com'); await p.click('#authDlg .auth-primary');
   await p.fill('#authCode', '123456'); await p.click('#authDlg .auth-primary');
-  await p.waitForSelector('#consentDlg[open]');
-  ok(true, '2 登入後接續建立，先出現資料使用同意');
-  await Promise.all([p.waitForURL(/editor\.html\?trip=/), p.click('#cAgree')]);
+  await p.waitForURL(/editor\.html\?trip=/);
+  ok(true, '2 登入時同意後直接接續建立，不另開同意視窗');
   await p.waitForSelector('#skel[hidden]', { state: 'attached' });
   ok((await p.locator('.top h1').innerText()).includes('曼谷'), '2 建立行程並進入編輯器');
   // 回首頁：邀請面板改成多平台分享

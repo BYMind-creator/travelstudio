@@ -33,8 +33,8 @@ async function pageAs(browser, u, url, opts) {
   }
   await ctx.addInitScript(() => localStorage.setItem('ts-lang', 'zh'));
   const page = await ctx.newPage();
-  page.errors = [];
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|realtime|websocket|ERR_NAME|ERR_TUNNEL|404/i.test(m.text())) page.errors.push(m.text()); });
+  page.errors = []; page.expectedOffline = false;
+  page.on('console', m => { if (m.type() === 'error' && !(page.expectedOffline && /net::ERR_INTERNET_DISCONNECTED/.test(m.text())) && !/fonts\.g|realtime|websocket|ERR_NAME|ERR_TUNNEL|404/i.test(m.text())) page.errors.push(m.text()); });
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
   await page.goto(BASE + url);
   await page.waitForSelector('#skel[hidden], #fatal:not([hidden])', { state: 'attached', timeout: 10000 });
@@ -193,14 +193,28 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   ok(true, '8 刪除一天');
 
   // ---------- 9. 離線排隊 ----------
+  p.expectedOffline = true;
   await p.context().setOffline(true);
   await p.fill('.pc:has-text("TOPKART") .memo-add input', '離線時寫的');
   await p.press('.pc:has-text("TOPKART") .memo-add input', 'Enter');
   await p.waitForSelector('#sync.offline');
   ok(true, '9 離線時顯示離線、修改排隊');
+  const persisted = await p.evaluate(async () => {
+    const db = await new Promise((resolve,reject) => { const r=indexedDB.open('ts-editor-outbox',1); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+    try { return await new Promise((resolve,reject) => { const r=db.transaction('queues').objectStore('queues').getAll(); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); }); }
+    finally { db.close(); }
+  });
+  ok(persisted.flat().some(op => op.name === 'add_memo' && op.args.p_body === '離線時寫的'), '9 離線備忘已持久化到 IndexedDB');
+  await p.click('#sync');
+  await p.waitForSelector('#outboxRecovery[open]');
+  ok(await p.locator('#outboxRows').innerText().then(s=>s.includes('add_memo')), '9 復原視窗顯示待同步備忘');
+  const pendingBackup = await p.evaluate(async()=>JSON.parse(await window.TS_OUTBOX.exportPending()));
+  ok(pendingBackup.operations.some(op=>op.args.p_body==='離線時寫的'), '9 復原備份包含待同步內容');
+  await p.click('#outboxRecovery [data-recovery=close]');
   await p.context().setOffline(false);
   await p.waitForSelector('.pc:has-text("TOPKART") .memo .row:has-text("離線時寫的")', { timeout: 8000 });
   ok(await p.locator('#sync.saved').count() === 1, '9 恢復連線自動送出');
+  p.expectedOffline = false;
 
   // ---------- 10. 分享設定：公開需同意 ----------
   await p.click('#rail [data-act=share]');
@@ -239,7 +253,7 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   await rs.locator('[data-share=instagram]').click();
   await p.waitForSelector('#toast.show:has-text("限時動態")', { timeout: 5000 }).then(() => ok(true, '10b IG：複製連結並提示用限動連結貼紙'), () => ok(false, '10b IG 提示'));
   await p.keyboard.press('Escape'); await p.waitForSelector('#shareDlg:not([open])', { state: 'attached' }).catch(() => {});
-  // 邀請預覽卡片（真的 Pages Function 程式）：私人行程也顯示建立者與行程名稱
+  // 公開行程邀請仍有摘要；私人及連結行程不再揭露摘要
   const invPrev = await getText(new URL(invUrl).pathname);
   ok(og(invPrev.text, 'og:title') === 'me 邀你一起編輯「曼谷 4 日吃喝團」' || /邀你一起編輯「曼谷 4 日吃喝團」/.test(og(invPrev.text, 'og:title')), '10 邀請預覽卡片標題含行程名稱 ' + og(invPrev.text, 'og:title'));
   ok(/曼谷 · 4 天/.test(og(invPrev.text, 'og:description')), '10 邀請預覽描述：目的地與天數 ' + og(invPrev.text, 'og:description'));
@@ -294,7 +308,9 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   // ---------- 14b. 資料表直接讀取不能繞過遮蔽 ----------
   const raw = await fetch(`${BASE}/rest/v1/trip_items?trip_id=eq.${tripId}`, { headers: { Authorization: 'Bearer ' + tok(U.stranger), apikey: 'test-anon-key' } }).then(r => r.json());
   const rawAnon = await fetch(`${BASE}/rest/v1/trip_items?trip_id=eq.${tripId}`, { headers: { Authorization: 'Bearer test-anon-key', apikey: 'test-anon-key' } }).then(r => r.json());
-  ok(Array.isArray(raw) && raw.length === 0 && Array.isArray(rawAnon) && rawAnon.length === 0, '14b 非成員直接查資料表拿不到卡片（訂位代碼不會外洩）');
+  // Column-level privacy denies SELECT * as well as RLS hiding rows. Both are safe outcomes.
+  const denied = x => (Array.isArray(x) && x.length === 0) || (!Array.isArray(x) && x?.code === '42501');
+  ok(denied(raw) && denied(rawAnon), '14b 非成員直接查資料表拿不到卡片（訂位代碼不會外洩）');
 
   // ---------- 14c. 公開行程預覽卡片＋照片 ----------
   const jfId = (await rpc(U.owner, 'get_trip', { p_trip: tripId })).items.find(i => i.title.startsWith('Jay Fai')).id;
@@ -327,9 +343,13 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
 
   // ---------- 15. 改為私人 → 陌生人被擋 ----------
   await rpc(U.owner, 'set_visibility', { p_trip: tripId, p_visibility: 'private' });
+  const privatePreview = await getText(new URL(invUrl).pathname);
+  ok(og(privatePreview.text, 'og:title') === '朋友邀你一起編輯旅遊行程' && !privatePreview.text.includes('曼谷 4 日吃喝團'), '15 私人邀請預覽不揭露行程名稱');
   const s2 = await pageAs(browser, U.stranger, `/editor.html?trip=${tripId}&mode=read`);
   ok((await s2.locator('#fatal').innerText()).includes('沒有權限'), '15 私人行程擋下非成員');
   await rpc(U.owner, 'set_visibility', { p_trip: tripId, p_visibility: 'link' });
+  const linkPreview = await getText(new URL(invUrl).pathname);
+  ok(og(linkPreview.text, 'og:title') === '朋友邀你一起編輯旅遊行程', '15 連結行程邀請預覽使用通用文字');
   const s3 = await pageAs(browser, null, `/editor.html?trip=${tripId}&mode=read`);
   ok((await s3.locator('#banner').innerText()).includes('分享給你') && await s3.locator('[data-act=copyPublic]').count() === 0, '15 「知道連結可看」：未登入可唯讀、不能複製');
 

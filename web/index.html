@@ -42,6 +42,7 @@
     <nav class="tabs" aria-label="Main">
       <a href="#plan" data-nav="plan" aria-current="page" data-i="nav1"></a>
       <a href="#mine" data-nav="mine" data-i="nav2"></a>
+      <a href="#templates" data-nav="templates" data-i="navTemplates" class="js-templates" hidden></a>
       <a href="#explore" data-nav="explore" data-i="navExplore" class="js-explore" hidden></a>
       <a href="#collab" data-nav="collab" data-i="nav3"></a>
     </nav>
@@ -70,6 +71,7 @@
         <div class="panel" id="menuPanel" role="menu">
           <a href="#plan" role="menuitem" data-nav="plan" data-i="nav1"></a>
           <a href="#mine" role="menuitem" data-nav="mine" data-i="nav2"></a>
+          <a href="#templates" role="menuitem" data-nav="templates" data-i="navTemplates" class="js-templates" hidden></a>
           <a href="#explore" role="menuitem" data-nav="explore" data-i="navExplore" class="js-explore" hidden></a>
           <a href="#collab" role="menuitem" data-nav="collab" data-i="nav3"></a>
         </div>
@@ -83,6 +85,9 @@
     <div class="clip" id="plan">
       <div class="clip-metal" aria-hidden="true"></div>
       <form class="sheet" id="tripForm" novalidate>
+<section id="inlineConsent" hidden style="margin:12px 0;padding:12px;border:1px solid var(--line);background:var(--paper)">
+  <p class="meta"><span data-i="cRead"></span> <a href="privacy.html" target="_blank" rel="noopener" data-i="privacyLink" data-i-href="privacyUrl"></a><span data-i="legalSep">、</span><a href="terms.html" target="_blank" rel="noopener" data-i="terms" data-i-href="termsUrl"></a></p><button type="button" class="btn-dark" id="inlineConsentAccept" data-i="cAgree"></button>
+</section>
         <div class="sheet-top">
           <span class="mono" id="dispatch"></span>
           <span class="meta saved" id="savedState"><svg class="ic" aria-hidden="true"><use href="#ti-point-filled"/></svg><span id="savedTxt"></span></span>
@@ -167,6 +172,7 @@
       <a href="privacy.html" data-i="privacyLink" data-i-href="privacyUrl"></a>
       <a href="terms.html" data-i="terms" data-i-href="termsUrl"></a>
       <a id="contactLink" href="#" data-i="contact"></a>
+      <a href="photo-credits.html">照片來源 / Photo credits</a>
     </nav>
     <p class="mono copy">© <span id="year"></span> Travel Studio</p>
   </div>
@@ -179,14 +185,6 @@
   <div class="dlg-f"><button type="button" class="btn-dark" data-act="closeDlg" data-i="gotIt"></button></div>
 </dialog>
 
-<dialog class="dlg" id="consentDlg" aria-labelledby="cTitle">
-  <div class="dlg-h"><span class="chip" data-i="cChip"></span><h2 id="cTitle" data-i="consentTitle"></h2><p class="meta" data-i="consentLead"></p></div>
-  <div class="dlg-b">
-    <div class="opt"><input type="checkbox" id="cNeed" checked disabled><label for="cNeed"><b><span data-i="cNeedT"></span><span class="req" data-i="required"></span></b><span class="meta" data-i="cNeedD"></span></label></div>
-    <p class="meta" style="margin-top:10px"><span data-i="cRead"></span> <a href="privacy.html" target="_blank" rel="noopener" data-i="privacyLink" data-i-href="privacyUrl"></a><span data-i="legalSep">、</span><a href="terms.html" target="_blank" rel="noopener" data-i="terms" data-i-href="termsUrl"></a></p>
-  </div>
-  <div class="dlg-f"><button type="button" class="btn-light" id="cCancel" data-i="cancel"></button><button type="button" class="btn-dark" id="cAgree" data-i="cAgree"></button></div>
-</dialog>
 
 <dialog class="dlg" id="setDlg" aria-labelledby="sTitle">
   <div class="dlg-h"><h2 id="sTitle" data-i="setTitle"></h2><p class="meta" id="setVer"></p></div>

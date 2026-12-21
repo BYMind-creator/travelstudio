@@ -7,6 +7,7 @@
 window.TS_CONFIG = {
   SUPABASE_URL: 'https://YOUR-PROJECT-REF.supabase.co',
   SUPABASE_ANON_KEY: 'YOUR-SUPABASE-ANON-KEY',
+  PRIVATE_PHOTOS: false, // Enable only after private storage and sharing compatibility are verified.
   EDITOR_PATH: 'editor.html',          // 行程編輯器頁面
   CONTACT_EMAIL: 'support@example.com',
   TURNSTILE_SITE_KEY: '',              // Cloudflare Turnstile 網站金鑰；Supabase 開啟 CAPTCHA 時必填

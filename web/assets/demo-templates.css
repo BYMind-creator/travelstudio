@@ -1,0 +1,5 @@
+.demo-template-picker{margin:12px 0;padding:12px 14px;border:1px solid #c5b7a4;border-radius:12px;background:var(--paper,#fbf7ef);color:var(--ink,#302a25);display:grid;gap:6px;min-width:0}
+.demo-template-picker label{font-weight:600;font-size:14px}
+.demo-template-picker select{width:100%;max-width:100%;min-width:0;font:inherit}
+.demo-template-picker p{margin:0;font-size:12px;line-height:1.5}
+@media print{.demo-template-picker{display:none}}

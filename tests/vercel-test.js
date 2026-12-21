@@ -82,7 +82,7 @@ const ok = (c, n) => { results.push(`${c ? 'PASS' : 'FAIL'}  ${n}`); if (!c) fai
      && JSON.parse(fs.readFileSync(path.join(WEB, 'assets', 'site.webmanifest'), 'utf8')).icons.length === 2, '4 圖示 PNG 尺寸正確（32、180、192、512），manifest 可讀');
   const mails = ['confirm-signup.html', 'magic-link.html', 'change-email.html'].map(f => fs.readFileSync(path.join(ROOT, 'supabase', 'email-templates', f), 'utf8'));
   ok(mails.every(m => (m.match(/\{\{ \.Token \}\}/g) || []).length >= 2 && !/href=|\{\{ \.ConfirmationURL \}\}/.test(m) && /驗證碼/.test(m) && /code/.test(m)), '4 三封驗證碼信件：中英雙語、有驗證碼、不放連結');
-  ok(!fs.existsSync(path.join(ROOT, '.github', 'workflows', 'pages.yml')), '4 已移除 GitHub Pages 自動部署檔（改由 Vercel 連 GitHub 部署）');
+  ok(vj.outputDirectory === 'web', '4 正式 Vercel 部署只輸出 web（GitHub Pages 可保留靜態預覽）');
 
   console.log(results.join('\n')); console.log(`\n${results.length - failed}/${results.length} passed`);
   process.exit(failed ? 1 : 0);
