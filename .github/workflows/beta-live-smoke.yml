@@ -1,0 +1,27 @@
+name: Beta live user smoke
+on:
+  push:
+    branches: ['v36/production-readiness']
+    paths: ['tests/live-beta-smoke.js', '.github/workflows/beta-live-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/live-beta-smoke.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-beta-screenshots
+          path: live-shots/
+          if-no-files-found: ignore
+          retention-days: 7
