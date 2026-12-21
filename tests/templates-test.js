@@ -54,6 +54,7 @@ function watch(p) {
   ok((await p.locator('#templates h2').innerText()).includes('不知道從哪開始'), '1 模板區標題');
   ok(await p.locator('#tplJump a').isVisible(), '1 建立表單上方有「先看現成的行程」捷徑');
   const first = p.locator('#templates .pc.tpl').first();
+  ok(await p.locator('#templates img.tpl-photo[src^="https://"]').count() === 10, '1 原版10張封面圖片皆有網址');
   ok((await first.locator('h3').innerText()).trim() === '釜山·大邱·慶州', '1 依排序，第一份是釜山');
   ok((await first.locator('.chip').innerText()).trim() === '起步模板', '1 卡片有「起步模板」標籤');
   ok((await first.locator('.cover .dest').innerText()).trim() === '釜山' && (await first.locator('.cover .stub').innerText()).includes('5 天'), '1 封面顯示目的地與天數');

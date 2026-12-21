@@ -97,7 +97,9 @@ async function loadPublic() {
 }
 /* 起步模板：未登入也能看；沒有模板或讀取失敗時整區不顯示 */
 async function loadTemplates() {
-  try { templates = await rpc('template_trips') || []; } catch (e) { templates = []; }
+  try { templates = await rpc('template_trips_with_cover') || []; } catch (e) {
+    try { templates = await rpc('template_trips') || []; } catch (err) { templates = []; }
+  }
 }
 
 /* ---------- 登入 ---------- */
@@ -414,7 +416,7 @@ function templateCard(x, i) {
   const blurb = (lang === 'en' && x.blurb_en) ? x.blurb_en : (x.blurb_zh || '');
   return `<article class="pc tpl" style="--r:${d.r}">
     <i class="tack" style="background:${d.tack}"></i><i class="washi" style="left:${d.wl};background:${d.washi}"></i>
-    <div class="cover"><div class="main-part tpl-main"><span class="chip">${t('tplChip')}</span><p class="dest">${esc(destLabel(x))}</p></div><div class="stub">${ic('ti-ticket', 'font-size:20px')}${t('durStub')(x.days)}</div></div>
+    <div class="cover"><div class="main-part tpl-main${/^https:\/\/[^\s<>"]+$/i.test(x.cover_url || '') ? ' has-photo' : ''}">${/^https:\/\/[^\s<>"]+$/i.test(x.cover_url || '') ? `<img class="tpl-photo" src="${esc(x.cover_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="chip">${t('tplChip')}</span><p class="dest">${esc(destLabel(x))}</p></div><div class="stub">${ic('ti-ticket', 'font-size:20px')}${t('durStub')(x.days)}</div></div>
     <div class="pc-row"><h3>${esc(x.title)}</h3></div>
     ${blurb ? `<p class="meta">${esc(blurb)}</p>` : ''}
     <div class="pc-foot"><span></span><div class="acts">
