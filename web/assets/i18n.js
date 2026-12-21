@@ -1,7 +1,7 @@
 /* 介面文字（繁中／英文）。使用者內容（行程名稱、地點、暱稱）不翻譯。 */
 window.TS_I18N = {
 zh:{
-  sub:"手帳工作桌",nav1:"開始規劃",nav2:"我的行程",nav3:"協作說明",navExplore:"探索",login:"登入",logout:"登出",acctSettings:"隱私與資料設定",
+  sub:"手帳工作桌",nav1:"開始規劃",nav2:"我的行程",navTemplates:"行程模板",nav3:"協作說明",navExplore:"探索",login:"登入",logout:"登出",acctSettings:"隱私與資料設定",
   themeLabel:"切換配色",menuLabel:"選單",acctLabel:"帳號選單",
   dispatch:"出發單 No.",saveOn:"雲端自動儲存",saveOff:"登入後自動儲存",
   h1:"開始規劃新旅程",lead:"用 Google、Apple、LINE 或 Email 登入，行程存在你的帳號裡，換手機也不會遺失。",
@@ -77,7 +77,7 @@ zh:{
   jAlready:"你已經在這份行程裡了。",jGo:"前往行程"
 },
 en:{
-  sub:"MAKER'S CORKBOARD DESK",nav1:"Plan",nav2:"My trips",nav3:"How to collaborate",navExplore:"Explore",login:"Sign in",logout:"Sign out",acctSettings:"Privacy & data",
+  sub:"MAKER'S CORKBOARD DESK",nav1:"Plan",nav2:"My trips",navTemplates:"Templates",nav3:"How to collaborate",navExplore:"Explore",login:"Sign in",logout:"Sign out",acctSettings:"Privacy & data",
   themeLabel:"Change colors",menuLabel:"Menu",acctLabel:"Account menu",
   dispatch:"DISPATCH NO.",saveOn:"Saved to cloud",saveOff:"Saves after sign-in",
   h1:"Start a new trip",lead:"Sign in with Google, Apple, LINE or email. Trips live in your account, so a new phone won't lose them.",

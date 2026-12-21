@@ -108,11 +108,16 @@ function watch(p) {
   await p.screenshot({ path: `${SHOTS}/tpl_copied_editor.png` });
   ok(p.errs.length === 0, '5 全程沒有程式錯誤 ' + p.errs.join(' | '));
 
-  // ---------- 6. 已經有行程的人：首頁不再顯示模板區 ----------
+  // ---------- 6. 已經有行程的人：仍能找到及再次套用模板 ----------
   await p.goto(BASE + '/#mine');
-  await p.waitForFunction(() => { const el = document.querySelector('#boardContent'); return el && el.innerText.includes('釜山·大邱·慶州'); });
-  ok((await p.locator('#templates').count()) === 0 && await p.locator('#tplJump').isHidden(), '6 已有行程的人首頁不顯示模板區與捷徑');
-  ok((await p.locator('#boardContent').innerText()).includes('釜山·大邱·慶州'), '6 套用的行程出現在我的行程');
+  await p.waitForSelector('body.returning #boardTitle');
+  ok(await p.locator('#templates .pc.tpl').count() === 10 && await p.locator('#tplJump a').isVisible(), '6 已有行程仍顯示10份模板與捷徑');
+  ok((await p.locator('#boardTitle').innerText()).includes('釜山·大邱·慶州'), '6 套用的行程出現在我的行程');
+  ok(await p.locator('.tabs [data-nav=templates]').isVisible(), '6 桌面導覽有模板入口');
+  await p.locator(` #templates [data-act=useTpl][data-id="${hkId}"]`.trim()).click();
+  await p.waitForSelector('#tplDlg[open]');
+  ok(await p.locator('#tplStart').isVisible(), '6 已有行程仍可選擇第二份模板');
+  await p.keyboard.press('Escape');
 
   // ---------- 7. 已登入、還沒有行程：直接選日期（含固定時間的卡片） ----------
   await rpc(TINA, 'record_consent', { p_stats: false, p_marketing: false });

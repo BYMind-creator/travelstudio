@@ -408,7 +408,7 @@ function publicCard(x, i) {
       <a class="btn-dark" style="min-height:36px;padding:0 12px;font-size:13px" href="${editorUrl(x.id, '&mode=read')}">${t('exView')}</a></div></div>
   </article>`;
 }
-/* 起步模板（沿用明信片樣式；只在還沒有任何行程時顯示） */
+/* 起步模板（沿用明信片樣式；有行程的旅人也可重複使用） */
 function templateCard(x, i) {
   const d = decor(x.id, i + 1);
   const blurb = (lang === 'en' && x.blurb_en) ? x.blurb_en : (x.blurb_zh || '');
@@ -442,9 +442,10 @@ function renderCollab() {
 }
 function renderBoard() {
   if (!loaded) return;
-  $('boardContent').innerHTML = (isFull() && trips.length) ? boardReturning() : boardFirstVisit() + templatesHtml();
+  $('boardContent').innerHTML = ((isFull() && trips.length) ? boardReturning() : boardFirstVisit()) + templatesHtml();
   document.body.classList.toggle('returning', isFull() && trips.length > 0);
-  $('tplJump').hidden = !(templates.length && !(isFull() && trips.length));
+  $('tplJump').hidden = !templates.length;
+  document.querySelectorAll('.js-templates').forEach(a => a.hidden = !templates.length);
   $('aiJump').hidden = !aiOn;
 }
 function renderCta() {
