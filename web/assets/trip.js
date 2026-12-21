@@ -168,11 +168,17 @@ function withPeriods(list) {
   });
 }
 function periodLi(p, hidden) { return `<li class="pd${hidden ? ' more' : ''}">${esc(t('periods')[p])}</li>`; }
+function reviewSummary(i,member) {
+ if(!member || i.visit_status!=='went') return '';
+ const stars=Number.isInteger(i.rating)&&i.rating>=1&&i.rating<=5 ? '★'.repeat(i.rating)+'☆'.repeat(5-i.rating)+' '+i.rating+'/5' : '';
+ const rec=i.recommended===true?(lang==='zh'?'推薦':'Recommend'):i.recommended===false?(lang==='zh'?'不推薦':'Not recommended'):'';
+ return stars||rec ? '<span class="lgm" style="display:block;color:var(--ink)">'+esc([stars,rec].filter(Boolean).join(' · '))+'</span>' : '';
+}
 function itemLi(i, idx, member, leg) {
   const cls = [i.kind === 'note' ? 'note' : '', idx >= 5 ? 'more' : '', member && i.visit_status === 'skipped' ? 'skip' : ''].filter(Boolean).join(' ');
   const tm = i.start_time ? `<span class="tm">${esc(hhmm(i.start_time))}</span>` : '';
   const vs = !member ? '' : i.visit_status === 'went' ? `<span class="vs">${esc(t('went'))}</span>` : i.visit_status === 'skipped' ? `<span class="vs no">${esc(t('skipped'))}</span>` : '';
-  return `<li${cls ? ` class="${cls}"` : ''}><span class="mk">${i.kind === 'note' ? ICON.note : ICON.check}</span><span class="tx">${tm}${esc(i.title)}${leg ? `<span class="lgm">${esc(leg.text)}</span>` : ''}</span>${vs}</li>`;
+  return `<li${cls ? ` class="${cls}"` : ''}><span class="mk">${i.kind === 'note' ? ICON.note : ICON.check}</span><span class="tx">${tm}${esc(i.title)}${leg ? `<span class="lgm">${esc(leg.text)}</span>` : ''}${reviewSummary(i,member)}</span>${vs}</li>`;
 }
 function dayHtml(day, list, member, fullUrl) {
   const n = day.day_index, hasSub = !!(day.subtitle || '').trim();
@@ -302,14 +308,14 @@ function render(d) {
 /* ---------- 橫式 4:3 手帳頁 ----------
    第 1 頁：標題、副標、封面、總覽、重要小紙條、QR；之後每頁 4 天（2×2），每天最多 7 項，其餘「還有 N 項」。
    只放可公開的內容：不放小錢包、時間衝突、去了沒（成員截圖轉傳也不會外流）。 */
-function sheetDay(day, list, fullUrl) {
+function sheetDay(day, list, fullUrl, member) {
   if (!day) return '<section class="ls-day empty-slot" aria-hidden="true"></section>';
   const n = day.day_index, hasSub = !!(day.subtitle || '').trim();
   const withPhoto = list.find(i => safeUrl(i.extra && i.extra.photo_url) && !isTemplateIllustration(i.extra.photo_url)) || list.find(i=>safeUrl(i.extra?.photo_url)) || list.find(i=>templateIllustration(i));
   const imageUrl=withPhoto&&(safeUrl(withPhoto.extra?.photo_url)?withPhoto.extra.photo_url:templateIllustration(withPhoto));
   const shown = withPeriods(list).filter(x => x.idx < 7);
   const lis = shown.map(({ item, head }) => (head != null ? periodLi(head) : '') +
-    `<li${item.kind === 'note' ? ' class="note"' : ''}><span class="mk"></span><span class="tx">${item.start_time ? `<span class="tm">${esc(hhmm(item.start_time))}</span>` : ''}${esc(item.title)}</span></li>`).join('');
+    `<li${item.kind === 'note' ? ' class="note"' : ''}><span class="mk"></span><span class="tx">${item.start_time ? `<span class="tm">${esc(hhmm(item.start_time))}</span>` : ''}${esc(item.title)}${reviewSummary(item,member)}</span></li>`).join('');
   const more = list.length > 7 ? `<li class="more"><a href="${esc(fullUrl)}#day=${n}">${esc(t('lsMore')(list.length - 7))}</a></li>` : '';
   return `<section class="ls-day"><div class="hd"><span class="tag">DAY ${n}</span><h2>${dayTitle(day)}</h2>${hasSub ? `<span class="dt">${esc(t('date')(parse(day.date)))}</span>` : ''}</div>
     <div class="body">${withPhoto ? `<img class="ph" src="${esc(templateImageSrc(imageUrl))}" data-template-fallback="${esc(templateIllustration(withPhoto))}" alt="${esc(t('dayAlt')(n))}" referrerpolicy="no-referrer">` : ''}${templatePhotoCredit(withPhoto?.extra?.photo_url)}<ul>${list.length ? lis + more : `<li class="note"><span class="tx">${esc(t('emptyDay'))}</span></li>`}</ul></div></section>`;
@@ -332,7 +338,7 @@ function renderSheets(d, days, byDay, cover, stamp, sub, qr, fullUrl) {
       ${qr ? `<div class="ls-qr"><div class="code" role="img" aria-label="${esc(t('qrAlt'))}">${qr}</div><p><b>${esc(t('qrWide'))}</b>Travel Studio</p></div>` : ''}</div>
   </div>${foot(1)}</section>`;
   const rest = chunks.map((c, k) => `<section class="ls-sheet" aria-label="${k + 2} / ${total}"><div class="ls-head"><h1>${esc(tr.title)}</h1><span>${esc(t('lsDays')(c[0].day_index, c[c.length - 1].day_index))}</span></div>
-    <div class="ls-days">${[0, 1, 2, 3].map(j => sheetDay(c[j], c[j] ? byDay(c[j].id) : [], fullUrl)).join('')}</div>${foot(k + 2)}</section>`).join('');
+    <div class="ls-days">${[0, 1, 2, 3].map(j => sheetDay(c[j], c[j] ? byDay(c[j].id) : [], fullUrl, !!d.role)).join('')}</div>${foot(k + 2)}</section>`).join('');
   const el = $('tp'); el.removeAttribute('aria-busy'); el.classList.add('ls');
   el.innerHTML = `<div class="ls-bar"><span>${esc(t('lsBar')(total))}</span><span class="acts"><a href="trip.html?trip=${enc}" id="lsBack">${esc(t('portrait'))}</a><button type="button" id="lsPrint" class="pri">${esc(t('print'))}</button></span><p class="ls-hint">${esc(t('lsHint'))}</p></div>${first}${rest}`;
   $('lsPrint').addEventListener('click', () => window.print());

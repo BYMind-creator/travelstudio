@@ -96,7 +96,7 @@ function setSync(s) {
 }
 
 /* ---------- 寫入（排隊、重試） ---------- */
-const retryable = new Set(['add_memo','duplicate_item','toggle_stamp','add_day','add_item','update_item','delete_item','move_item','set_visit','set_experience','delete_memo','update_trip','remove_day','set_day_subtitle','create_stamp_type','delete_stamp_type','set_share_page','set_visibility','remove_collaborator','revoke_invites','expense_save','expense_delete','split_enable','fx_rate_set','settlement_mark','settlement_undo','participant_remove']);
+const retryable = new Set(['add_memo','duplicate_item','toggle_stamp','add_day','add_item','update_item','delete_item','move_item','set_visit','set_experience','set_review','delete_memo','update_trip','remove_day','set_day_subtitle','create_stamp_type','delete_stamp_type','set_share_page','set_visibility','remove_collaborator','revoke_invites','expense_save','expense_delete','split_enable','fx_rate_set','settlement_mark','settlement_undo','participant_remove']);
 let queueScope = null, flushing = false, pendingWrites = 0, fallbackLock = Promise.resolve();
 function queueDb() {
   return new Promise((resolve,reject) => {
@@ -505,6 +505,13 @@ function cardLinks(i) {
     i.remind_on && i.booking_status !== 'booked' ? `<span class="lk">${ic('ti-bell')}${t('remind')(t('md')(parse(i.remind_on)))}</span>` : ''
   ].join('');
 }
+function reviewHtml(i) {
+  if (!role() || i.kind === 'note') return '';
+  const active = canEdit() && i.visit_status === 'went';
+  const disabled = active ? '' : 'disabled';
+  const stars = [1,2,3,4,5].map(n => `<button type="button" class="review-star${Number(i.rating)>=n?' filled':''}" data-act="review-rating" data-id="${i.id}" data-v="${n}" aria-label="${esc(t('reviewStars')(n))}" aria-pressed="${i.rating===n}" ${disabled}>${Number(i.rating)>=n?'★':'☆'}</button>`).join('');
+  return `<div class="review"><span class="review-title">${t('reviewTitle')}</span><div class="review-options" role="group" aria-label="${t('reviewRecommend')}"><span>${t('reviewRecommend')}</span>${[true,false].map(v=>`<button type="button" data-act="review-recommend" data-id="${i.id}" data-v="${v}" aria-pressed="${i.recommended===v}" ${disabled}>${v?'✓':'×'} ${t(v?'reviewYes':'reviewNo')}</button>`).join('')}</div><div class="review-options review-stars" role="group" aria-label="${t('reviewRating')}"><span>${t('reviewRating')}</span>${stars}<span class="review-score">${i.rating!=null?t('reviewStars')(i.rating):t('reviewUnrated')}</span></div>${active&&(i.rating!=null||i.recommended!=null)?`<button type="button" class="review-clear" data-act="review-clear" data-id="${i.id}">${t('reviewClear')}</button>`:''}${i.visit_status!=='went'? `<span class="vu">${t('reviewHint')}</span>`:''}</div>`;
+}
 function card(i, list, k, conf, d) {
   const c = conf[i.id], ex = i.extra || {}, hw = hoursWarn(i, d.date);
   const dur = i.start_time && i.end_time ? toMin(i.end_time) - toMin(i.start_time) : null;
@@ -521,7 +528,7 @@ function card(i, list, k, conf, d) {
       ${i.visit_status === 'went' && i.stay_min != null ? `<span class="xp">${ic('ti-clock')}${t('stayQ')} ${t('minShort')(i.stay_min)}</span>` : ''}
       ${i.visit_status === 'went' && i.queue_min != null ? `<span class="xp">${ic('ti-users')}${t('queueQ')} ${t('minShort')(i.queue_min)}</span>` : ''}
       ${canEdit() && i.visit_status === 'went' ? `<button class="act" data-act="exp" data-id="${i.id}">${ic('ti-clock')}${t('recordExp')}</button>` : ''}
-      ${canEdit() && !(window.TS_LEDGER && window.TS_LEDGER.on()) ? `<button class="act" data-act="actual" data-id="${i.id}">${ic('ti-coin')}${t('recordActual')}</button>` : ''}</div>` : '';
+      ${canEdit() && !(window.TS_LEDGER && window.TS_LEDGER.on()) ? `<button class="act" data-act="actual" data-id="${i.id}">${ic('ti-coin')}${t('recordActual')}</button>` : ''}${reviewHtml(i)}</div>` : '';
   const who = memberName(i.created_by);
   const leg = legOf(i, list) ? `<div class="leg">${ic(MODE_ICON[ex.leg_mode] || 'ti-clock')}<span>${legText(ex)}</span>${ex.leg_est ? `<span class="ai-est">${t('aiEst')}</span>` : ''}</div>` : '';
   return `<article class="pc${c ? ' conf' : ''}" id="item-${i.id}"><i class="tape" style="background:${c ? '#C9733B' : TAPES[k % TAPES.length]}" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i>
@@ -1023,6 +1030,22 @@ document.addEventListener('click', async e => {
     case 'dup': await write('duplicate_item', { p_item: id }).catch(() => {}); break;
     case 'del': confirmBox(t('delItemTitle'), t('delItemBody')(it.title), t('remove'), () => write('delete_item', { p_item: id }).catch(() => {})); break;
     case 'visit': await write('set_visit', { p_item: id, p_status: it.visit_status === a.dataset.v ? 'unknown' : a.dataset.v }).catch(() => {}); break;
+    case 'review-rating': {
+      if(!canEdit() || it?.visit_status!=='went') break;
+      const n=Number(a.dataset.v);
+      await write('set_review',{p_item:id,p_field:'rating',p_value:it.rating===n?null:n}).catch(()=>{}); break;
+    }
+    case 'review-recommend': {
+      if(!canEdit() || it?.visit_status!=='went') break;
+      const v=a.dataset.v==='true';
+      await write('set_review',{p_item:id,p_field:'recommended',p_value:it.recommended===v?null:v}).catch(()=>{}); break;
+    }
+    case 'review-clear': {
+      if(!canEdit() || it?.visit_status!=='went') break;
+      // Clear individual fields through the same retry-safe RPC; pressing a selected choice also clears it.
+      try {if(it.rating!=null) await write('set_review',{p_item:id,p_field:'rating',p_value:null});
+      if(it.recommended!=null) await write('set_review',{p_item:id,p_field:'recommended',p_value:null});} catch(_){} break;
+    }
     case 'actual': {
       const cur = it.currency || data.trip.base_currency;
       if (!cur) { toast(t('needCurrency')); break; }

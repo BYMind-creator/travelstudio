@@ -47,6 +47,12 @@ require('node:child_process').execFileSync(process.execPath,[require('node:path'
   assert.equal(await card.locator('.vu').innerText(),'還沒確認');
   await card.locator('[data-act=visit][data-v=went]').click();
   await card.locator('[data-act=exp]').waitFor();
+  await card.locator('[data-act=review-rating][data-v="5"]').click();
+  await card.locator('[data-act=review-rating][data-v="5"][aria-pressed=true]').waitFor();
+  await card.locator('[data-act=review-recommend][data-v="true"]').click();
+  await card.locator('[data-act=review-recommend][data-v="true"][aria-pressed=true]').waitFor();
+  await card.locator('[data-act=review-rating][data-v="4"]').click();
+  await card.locator('[data-act=review-rating][data-v="4"][aria-pressed=true]').waitFor();
   await card.locator('[data-act=exp]').click();
   await page.waitForSelector('#expDlg[open]');
   await page.fill('#exStay','75');
@@ -58,9 +64,13 @@ require('node:child_process').execFileSync(process.execPath,[require('node:path'
   await page.waitForSelector('#skel[hidden]',{state:'attached'});
   await card.locator('.xp:has-text("停留 75 分")').waitFor();
   assert.equal(await card.locator('.xp:has-text("排隊 0 分")').count(),1);
+  assert.equal(await card.locator('[data-act=review-rating][data-v="4"][aria-pressed=true]').count(),1);
+  assert.equal(await card.locator('[data-act=review-recommend][data-v="true"][aria-pressed=true]').count(),1);
   await card.locator('[data-act=visit][data-v=skipped]').click();
   await card.locator('[data-act=exp]').waitFor({state:'detached'});
   assert.equal(await card.locator('.xp').count(),0);
+  assert.equal(await card.locator('.review button[aria-pressed=true]').count(),0);
+  assert.equal(await card.locator('.review-star:disabled').count(),5);
   await card.locator('[data-act=visit][data-v=skipped]').click();
   await card.locator('.vu').waitFor();
   const result=await page.evaluate(async()=>{

@@ -403,3 +403,8 @@ dialog.dlg::backdrop{background:rgba(48,42,37,.45)}
 .tk .lk{max-width:100%;white-space:normal}
 .visit .act+.act{margin-left:0}
 @media(max-width:480px){.rm{flex-wrap:wrap}.rm.sn .tag{margin-left:18px}.tk .tx{flex-basis:70%}.pola{width:100%;max-width:300px}.info h3{gap:6px}}
+
+/* Visit review is a first-class part of the actual-experience strip. */
+.visit .review{flex:1 0 100%;display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:9px;margin-top:3px;min-width:0}
+.visit .review-title{font-weight:700;color:var(--ink)}.visit .review-options{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0}.visit .review button{min-height:34px}.visit .review button:disabled{opacity:.45;cursor:default}.visit .review .review-star{border:0;background:transparent;color:var(--soft);font:23px/1 var(--sans);padding:4px;min-width:30px;justify-content:center}.visit .review .review-star.filled{color:#a76624;background:transparent}.visit .review .review-star[aria-pressed=true]{outline:1px solid var(--soft);outline-offset:-2px;border-radius:3px}.visit .review-score{white-space:nowrap;color:var(--soft)}.visit .review-clear{color:var(--soft);margin-left:auto}
+@media(max-width:480px){.visit .review-title{flex-basis:100%}.visit .review-options{flex-basis:100%}.visit .review-clear{margin-left:0}.visit .review .review-star{min-width:38px;min-height:40px}}
