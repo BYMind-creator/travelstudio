@@ -81,6 +81,32 @@ function watch(p) {
   ok((await p.locator('#banner [data-act=copyPublic]').innerText()).includes('用這份開始'), '3 模板的閱讀頁按鈕是「用這份開始」');
   await p.screenshot({ path: `${SHOTS}/tpl_read.png` });
 
+  // ---------- 3b. 曼谷住宿長標題：無照片的圖示、拍立得圖說不得重疊 ----------
+  const bkkId = psql("select id from public.trips where title = '曼谷＋夜市'");
+  const captionLayout = async page => {
+    const hotel=page.locator('.pc').filter({has:page.locator('h3',{hasText:'入住飯店（連住 4 晚，選 BTS 沿線或河畔）'})}).first();
+    await hotel.locator('.pola .hand').waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    return hotel.locator('.pola').evaluate(el=>{
+      const image=el.querySelector('.ph, img'), caption=el.querySelector('.hand');
+      const style=getComputedStyle(caption);
+      return !!image && image.classList.contains('ph') && style.position==='static' &&
+        caption.offsetTop>=image.offsetTop+image.offsetHeight &&
+        caption.scrollWidth<=caption.clientWidth+1 && caption.scrollHeight<=caption.clientHeight+1 &&
+        el.offsetHeight>=caption.offsetTop+caption.offsetHeight;
+    });
+  };
+  for (const width of [1280,390,320]) {
+    const lay=await ctxFor(b,{viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
+    const lp=watch(await lay.newPage());
+    await lp.goto(BASE+'/editor.html?trip='+bkkId+'&mode=read');
+    await lp.waitForSelector('#skel[hidden]',{state:'attached'});
+    ok(await captionLayout(lp),'3b '+width+'px 曼谷住宿長標題完整顯示且不壓到圖片');
+    const hotel=lp.locator('.pc').filter({has:lp.locator('h3',{hasText:'入住飯店（連住 4 晚，選 BTS 沿線或河畔）'})}).first();
+    await hotel.screenshot({path:SHOTS+'/tpl_bkk_lodging_'+width+'.png'});
+    await lay.close();
+  }
+
   // ---------- 4. 從閱讀頁按「用這份開始」→ 回首頁 → 登入 → 同意 → 選出發日期 ----------
   await Promise.all([p.waitForURL(/index\.html/), p.click('#banner [data-act=copyPublic]')]);
   await p.waitForSelector('#authDlg[open]');

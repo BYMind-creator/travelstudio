@@ -90,13 +90,13 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .time b{font-weight:500}
 .lock{color:var(--accent);font-size:11px}
 .body{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;padding:18px 18px 14px}
-.pola{background:#fff;padding:12px 12px 44px;box-shadow:0 2px 8px rgba(0,0,0,.18);transform:rotate(-2deg);position:relative;align-self:start}
+.pola{background:#fff;padding:12px;min-width:0;box-shadow:0 2px 8px rgba(0,0,0,.18);transform:rotate(-2deg);position:relative;align-self:start}
 .pola .img{aspect-ratio:4/3;border-radius:3px;background-size:cover;background-position:center}
 .p1{background:linear-gradient(160deg,#C9B8A2,#8A6A4A 60%,#4A3A2E)}
 .p2{background:linear-gradient(160deg,#7A6A5A,#3A2E28 70%)}
 .p3{background:linear-gradient(160deg,#D8C9A8,#B89E6A 50%,#6A5A3A)}
 .p4{background:linear-gradient(170deg,#2E3F55,#1A2538 60%,#B86B45)}
-.pola .hand{position:absolute;left:14px;bottom:8px;font:600 24px/1 var(--hand);color:var(--ink)}
+.pola .hand{display:block;position:static;margin:8px 2px 0;min-height:28px;font:600 24px/1.2 var(--hand);color:var(--ink);white-space:normal;overflow-wrap:anywhere}
 .pola .cam{position:absolute;top:18px;right:18px;background:rgba(0,0,0,.45);color:#fff;font:11px var(--sans);padding:3px 8px;display:inline-flex;gap:4px;align-items:center}
 .rs{width:60px;height:60px;border-radius:50%;border:2px solid currentColor;display:inline-flex;align-items:center;justify-content:center;position:relative;flex:none;background:rgba(255,253,248,.85)}
 .rs::before{content:"";position:absolute;inset:3px;border:1px dashed currentColor;border-radius:50%}
