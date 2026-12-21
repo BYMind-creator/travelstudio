@@ -135,6 +135,11 @@ const hrefs = (p, sel) => p.locator(sel).evaluateAll(els => els.map(e => e.getAt
   // ---------- 9. 營運資訊、聯絡我們、資料處理地區及供應商（條款要求公開的三個頁面，中英文） ----------
   const INFO = [['operator.html', 'operator-en.html'], ['contact.html', 'contact-en.html'], ['data-processing.html', 'data-processing-en.html']];
   const ip = await (await ctxFor(b)).newPage(); const ipErr = []; ip.on('pageerror', e => ipErr.push(e.message));
+  // Keep the disclosure documents reachable by direct URL, but not listed in the public footers.
+  for (const f of ['privacy.html','privacy-en.html','terms.html','terms-en.html','contact.html','contact-en.html','operator.html','operator-en.html','data-processing.html','data-processing-en.html']) {
+    await ip.goto(`${BASE}/${f}`);
+    ok(await ip.locator('footer a[href="operator.html"], footer a[href="operator-en.html"], footer a[href="data-processing.html"], footer a[href="data-processing-en.html"]').count() === 0, `9 ${f} 頁尾不再顯示兩個資訊連結`);
+  }
   for (const [zh, en] of INFO) for (const [f, other, tba] of [[zh, en, '待公布'], [en, zh, 'To be announced']]) {
     const r = await ip.goto(`${BASE}/${f}`);
     const vals = await ip.locator('[data-op]:visible').allInnerTexts();
