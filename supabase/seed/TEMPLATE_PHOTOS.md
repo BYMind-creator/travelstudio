@@ -151,3 +151,15 @@ v26 新增 24 張：土耳其 7 張、埃及 6 張、曼谷 5 張、台南 4 張
 | 埃及古文明 | 5 | [亞斯文未完成的方尖碑](https://commons.wikimedia.org/wiki/File:Unfinished_Obelisk_at_Aswan.JPG) | Glenn Ashton | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | 埃及古文明 | 7 | [路克索神殿夜間石柱](https://commons.wikimedia.org/wiki/File:Luxor_Temple_at_night.jpg) | Sandy Gamal | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | 埃及古文明 | 10 | [開羅哈利利市集](https://commons.wikimedia.org/wiki/File:Khan_El-Khalili.jpg) | Peter Astbury | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+## 2026-12-21 完整配圖補充
+
+補上原先缺圖的 210 張卡片：7 張 Commons 實景照片，203 張明確標示的原創情境插圖。所有卡片保留原本圖說；不把示意畫當成指定業者或實景。外部照片無法讀取時使用同類別備用插圖。
+
+- 景福宮光化門 — [Noh Mun Duek](https://commons.wikimedia.org/wiki/File:Gwanghwamun_(%EA%B4%91%ED%99%94%EB%AC%B8).jpg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- 橫濱紅磚倉庫 — [KENPEI](https://commons.wikimedia.org/wiki/File:Yokohama_Red_Brick_Warehouse-1.jpg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- 鎌倉大佛 — [Ray in Manila](https://commons.wikimedia.org/wiki/File:The_Great_Buddha_of_Kamakura_(Daibutsu).jpg)，[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- 曼谷臥佛寺 — [Philip Nalangan](https://commons.wikimedia.org/wiki/File:Reclining_Buddha_Temple_Bangkok.jpg)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- 聖索菲亞清真寺外觀 — [Alvesgaspar](https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Istanbul_July_2022-2.jpg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- 吉薩人面獅身像 — [Warren LeMay](https://commons.wikimedia.org/wiki/File:The_Great_Sphinx%2C_Giza%2C_GG%2C_EGY_(47902649251).jpg)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- 哈姬蘇女王神殿 — [Wouter Hagens](https://commons.wikimedia.org/wiki/File:Luxor_Temple_of_Hatshepsut_A.jpg)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)

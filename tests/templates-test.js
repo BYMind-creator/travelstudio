@@ -24,6 +24,7 @@ async function ctxFor(b, opts, user, lang) {
     await ctx.addInitScript(s => localStorage.setItem('sb-127-auth-token', s), JSON.stringify(session));
   }
   await ctx.addInitScript(l => localStorage.setItem('ts-lang', l), lang || 'zh');
+  await ctx.route('https://commons.wikimedia.org/**', r => r.fulfill({ path: path.join(__dirname, '..', 'web', 'assets', 'og-default.jpg'), contentType: 'image/jpeg' }));
   await ctx.route('https://images.unsplash.com/**', r => r.fulfill({ path: path.join(__dirname, '..', 'web', 'assets', 'og-default.jpg'), contentType: 'image/jpeg' }));   // 模板照片是線上圖片，測試環境連不到
   return ctx;
 }
@@ -40,11 +41,12 @@ function watch(p) {
         insert into auth.users (id, email, is_anonymous) values ('${TINA.id}', '${TINA.email}', false) on conflict (id) do nothing;`);
   psql(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'seed', 'templates.sql'), 'utf8'));
   ok(psql('select count(*) from public.trip_templates') === '10', '0 模板寫入資料庫（10 份）');
-  for(const name of ['template-details.sql','template-reference-info.sql']) psql(fs.readFileSync(path.join(__dirname,'..','supabase','seed',name),'utf8'));
+  for(const name of ['template-details.sql','template-reference-info.sql','template-photo-fill.sql']) psql(fs.readFileSync(path.join(__dirname,'..','supabase','seed',name),'utf8'));
   ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.kind='lodging' and i.end_day_id is not null") === '7','0 原規劃7張跨夜住宿已補登');
   ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.extra?'site_url'") === '27','0 官方參考資訊已補登');
   ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.extra?'map_url'") === '146','0 地圖搜尋連結已補登');
   ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.kind<>'note' and i.deleted_at is null and coalesce(i.extra->>'desc','')='' ") === '0','0 所有非筆記卡片都有實用說明');
+  ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.deleted_at is null and nullif(i.extra->>'photo_url','') is not null") === '264','0 所有264張模板卡片都有圖片');
 
   const tplId = psql(`select id from public.trips where title = '釜山·大邱·慶州'`);
   const hkId = psql(`select id from public.trips where title = '香港市區＋迪士尼'`);
