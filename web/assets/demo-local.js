@@ -5,12 +5,12 @@ const trip='d3600000-0000-4000-8000-000000000001',user='d3600000-0000-4000-8000-
 const uid=()=>globalThis.crypto?.randomUUID?.() || 'demo-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const date=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
-function item(day,kind,title,sort=0){return {id:uid(),trip_id:trip,day_id:day,kind,title,sort,extra:{},field_versions:{},currency:'TWD',cost_basis:'person',booking_status:'none',visit_status:'unknown',is_fixed:false};}
+function item(day,kind,title,sort=0){return {id:uid(),trip_id:trip,day_id:day,kind,title,sort,extra:{},field_versions:{},currency:'TWD',cost_basis:'per_person',booking_status:'none_needed',visit_status:'unknown',is_fixed:false};}
 function seed(){
  const days=Array.from({length:3},(_,i)=>({id:uid(),trip_id:trip,day_index:i+1,date:date(i),subtitle:['老城散步','海邊小旅行','咖啡與紀念品'][i]}));
  const items=[item(days[0].id,'place','台南孔廟'),item(days[0].id,'food','牛肉湯',1),item(days[1].id,'place','安平古堡'),item(days[2].id,'food','咖啡時光')];
  Object.assign(items[0],{start_time:'10:00',end_time:'11:00',extra:{desc:'範例行程，可自由修改。'}});
- Object.assign(items[1],{start_time:'12:00',est_max_minor:25000});
+ Object.assign(items[1],{start_time:'12:00',est_max_minor:250});
  return {role:'owner',me:user,is_anonymous:false,trip:{id:trip,title:'台南三日旅行 · Demo',destination_text:'台南',start_date:date(0),end_date:date(2),visibility:'private',base_currency:'TWD',party_size:'2',share_notes:[],share_theme:'paper'},days,items,memos:[],stamp_types:[],item_stamps:[],members:[{user_id:user,nickname:'體驗旅人',role:'owner',is_me:true}],receipts:{}};
 }
 function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open('travelstudio-demo-v36',1);r.onupgradeneeded=()=>r.result.createObjectStore('demo');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
