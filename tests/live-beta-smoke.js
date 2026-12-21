@@ -73,7 +73,7 @@ const shots='live-shots';fs.mkdirSync(shots,{recursive:true});
  await test('免登入 Demo：Real Feedback、重新整理、清除',async()=>{
   const dc=await b.newContext({viewport:{width:390,height:844},locale:'zh-TW'});await dc.addInitScript(()=>{if(location.origin==='https://travelstudio-v36-demo.vercel.app')localStorage.setItem('ts-lang','zh')});
   const pg=await dc.newPage(),remote=[];pg.on('request',r=>{if(/supabase\.co|demo\.invalid/.test(r.url()))remote.push(r.url())});
-  try{await pg.goto(BASE+'/demo.html');await pg.locator('#skel[hidden]').waitFor({state:'attached',timeout:20000});const c=pg.locator('.pc').filter({hasText:'台南孔廟'}).first();
+  try{await pg.goto(BASE+'/demo.html?trip=d3600000-0000-4000-8000-000000000001');await pg.locator('#skel[hidden]').waitFor({state:'attached',timeout:20000});const c=pg.locator('.pc').filter({hasText:'台南孔廟'}).first();
    assert.equal(await c.locator('.vu').innerText(),'還沒確認');await c.locator('[data-act=visit][data-v=went]').click();await c.locator('[data-act=exp]').click();await pg.fill('#exStay','75');await pg.fill('#exQueue','0');await pg.click('#expForm button.bd');await c.locator('.xp:has-text("停留 75 分")').waitFor();
    await pg.reload();await c.locator('.xp:has-text("停留 75 分")').waitFor();assert.equal(await c.locator('.xp:has-text("排隊 0 分")').count(),1);await pg.screenshot({path:shots+'/demo-feedback.png',fullPage:true});await c.locator('[data-act=visit][data-v=skipped]').click();await c.locator('[data-act=exp]').waitFor({state:'detached'});assert.equal(await c.locator('.xp').count(),0);assert.equal(remote.length,0);
   }finally{await dc.close()}

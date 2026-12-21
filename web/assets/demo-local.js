@@ -1,20 +1,45 @@
 /* Isolated demo adapter. No network, no Supabase credentials, no production auth. */
 (function(){
 'use strict';
-const trip='d3600000-0000-4000-8000-000000000001',user='d3600000-0000-4000-8000-000000000002';
+const legacyTrip='d3600000-0000-4000-8000-000000000001',user='d3600000-0000-4000-8000-000000000002';
+const templates=window.TS_DEMO_TEMPLATES;
+const idFor=s=>'d3600000-0000-4000-8001-'+String(s.sort).padStart(12,'0');
+const url=new URL(location.href), requested=url.searchParams.get(storageKey);
+const spec=templates.find(s=>idFor(s)===requested)||templates.find(s=>s.place_slug==='tnn');
+const trip=requested===legacyTrip?legacyTrip:idFor(spec);
+const storageKey=trip===legacyTrip?'trip':'template:'+trip;
+if(requested!==trip){url.searchParams.set('trip',trip);history.replaceState(null,'',url);}
 const uid=()=>globalThis.crypto?.randomUUID?.() || 'demo-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 const copy=x=>JSON.parse(JSON.stringify(x));
-const date=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+const date=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 function item(day,kind,title,sort=0){return {id:uid(),trip_id:trip,day_id:day,kind,title,sort,extra:{},field_versions:{},currency:'TWD',cost_basis:'per_person',booking_status:'none_needed',visit_status:'unknown',is_fixed:false};}
+function state(title,destination,days,items,notes=[],cover=null){
+ return {role:'owner',me:user,is_anonymous:false,trip:{id:trip,title,destination_text:destination,start_date:days[0].date,end_date:days.at(-1).date,visibility:'private',base_currency:'TWD',party_size:'2',share_notes:notes,cover_url:cover,share_theme:'paper'},days,items,memos:[],stamp_types:[],item_stamps:[],members:[{user_id:user,nickname:'體驗旅人',role:'owner',is_me:true}],receipts:{}};
+}
 function seed(){
- const days=Array.from({length:3},(_,i)=>({id:uid(),trip_id:trip,day_index:i+1,date:date(i),subtitle:['老城散步','海邊小旅行','咖啡與紀念品'][i]}));
- const items=[item(days[0].id,'place','台南孔廟'),item(days[0].id,'food','牛肉湯',1),item(days[1].id,'place','安平古堡'),item(days[2].id,'food','咖啡時光')];
- Object.assign(items[0],{start_time:'10:00',end_time:'11:00',extra:{desc:'範例行程，可自由修改。'}});
- Object.assign(items[1],{start_time:'12:00',est_max_minor:250});
- return {role:'owner',me:user,is_anonymous:false,trip:{id:trip,title:'台南三日旅行 · Demo',destination_text:'台南',start_date:date(0),end_date:date(2),visibility:'private',base_currency:'TWD',party_size:'2',share_notes:[],share_theme:'paper'},days,items,memos:[],stamp_types:[],item_stamps:[],members:[{user_id:user,nickname:'體驗旅人',role:'owner',is_me:true}],receipts:{}};
+ if(trip===legacyTrip){
+  const days=Array.from({length:3},(_,i)=>({id:uid(),trip_id:trip,day_index:i+1,date:date(i),subtitle:['老城散步','海邊小旅行','咖啡與紀念品'][i]}));
+  const items=[item(days[0].id,'place','台南孔廟'),item(days[0].id,'food','牛肉湯',1),item(days[1].id,'place','安平古堡'),item(days[2].id,'food','咖啡時光')];
+  Object.assign(items[0],{start_time:'10:00',end_time:'11:00',extra:{desc:'範例行程，可自由修改。'}});
+  Object.assign(items[1],{start_time:'12:00',est_max_minor:250});
+  return state('台南三日旅行 · Demo','台南',days,items);
+ }
+ const days=spec.days.map((d,n)=>({id:uid(),trip_id:trip,day_index:n+1,date:date(n),subtitle:d.subtitle}));
+ const items=spec.days.flatMap((d,n)=>d.items.map((s,j)=>{
+  const x=item(days[n].id,s.kind,s.title,j);
+  x.start_time=s.start??null;x.is_fixed=s.fixed??false;x.booking_status=s.booking??null;
+  x.booking_url=s.booking_url??null;
+  if(s.nights)x.end_day_id=days[n+s.nights-1]?.id??null;
+  for(const [k,v] of Object.entries({photo_url:s.photo,map_url:s.map,site_url:s.site,desc:s.desc,mode:s.mode,duration:s.duration}))if(v!=null)x.extra[k]=v;
+  return x;
+ }));
+ const destinations={pus:'釜山',hkg:'香港',sel:'首爾',tyo:'東京',osa:'大阪',bkk:'曼谷',tnn:'台南'};
+ const d=state(spec.title,spec.dest||destinations[spec.place_slug]||spec.title,days,items,copy(spec.notes||[]),spec.cover||null);
+ d.stamp_types=[{id:uid(),label:'必去',ink:'red',sort:1,is_default:true},{id:uid(),label:'雨天備案',ink:'purple',sort:2,is_default:true}];
+ return d;
 }
 function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open('travelstudio-demo-v36',1);r.onupgradeneeded=()=>r.result.createObjectStore('demo');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-async function transaction(fn){const d=await db();try{return await new Promise((resolve,reject)=>{const tx=d.transaction('demo','readwrite'),s=tx.objectStore('demo');let result;const r=s.get('trip');r.onsuccess=()=>{try{const state=r.result||seed();result=fn(state);s.put(state,'trip');}catch(e){tx.abort();reject(e);}};tx.oncomplete=()=>resolve(copy(result??null));tx.onabort=tx.onerror=()=>reject(tx.error||Error('demo_storage'));});}finally{d.close();}}
+async function transaction(fn){const d=await db();try{return await new Promise((resolve,reject)=>{const tx=d.transaction('demo','readwrite'),s=tx.objectStore('demo');let result;const r=s.get('trip');r.onsuccess=()=>{try{const state=r.result||seed();result=fn(state);s.put(state,storageKey);}catch(e){tx.abort();reject(e);}};tx.oncomplete=()=>resolve(copy(result??null));tx.onabort=tx.onerror=()=>reject(tx.error||Error('demo_storage'));});}finally{d.close();}}
 function action(d,name,a){
  const find=id=>{const x=d.items.find(x=>x.id===id);if(!x)throw Error('not_found');return x;};
  const day=id=>{const x=d.days.find(x=>x.id===id);if(!x)throw Error('not_found');return x;};
@@ -51,6 +76,10 @@ window.supabase={createClient:()=>({
  channel:()=>{const c={on:()=>c,subscribe:()=>c,track:async()=>{},presenceState:()=>({})};return c;},
  storage:{from:()=>({upload:async()=>({error:{message:'demo_unavailable'}}),createSignedUrl:async()=>({error:{message:'demo_unavailable'}})})}
 })};
-if(!new URLSearchParams(location.search).has('trip')){const u=new URL(location.href);u.searchParams.set('trip',trip);history.replaceState(null,'',u);}
+const picker=document.getElementById('demoTemplate');
+for(const t of templates){const o=document.createElement('option');o.value=idFor(t);o.textContent=t.title+' · '+t.days.length+' 天';picker.appendChild(o);}
+const legacy=document.createElement('option');legacy.value=legacyTrip;legacy.textContent='舊版體驗行程（保留本機資料）';picker.appendChild(legacy);
+picker.value=trip;
+picker.addEventListener('change',()=>{const next=new URL(location.href);next.searchParams.set('trip',picker.value);next.searchParams.delete('mode');next.hash='';location.assign(next.href);});
 window.TS_DEMO=true;
 })();

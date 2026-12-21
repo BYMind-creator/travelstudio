@@ -6,3 +6,5 @@
 - Email OTP requires Supabase Auth settings and a six-digit email template; delivery and OAuth have not been verified. Keep OAuth hidden until configured.
 - Beta data is test-only; do not enter real personal or booking information. The original Real Feedback legal-policy/data-ownership items remain open.
 - Production-readiness migrations are applied in filename order; original Real Feedback migration is renumbered to 20261220050000 because preview privacy occupies the original version.
+
+- Demo now ships all 10 source templates and their structured/reference enrichment as a generated static catalog; each template has a separate local IndexedDB record. The old Demo record remains accessible separately. Regenerate using `node scripts/generate-demo-templates.mjs`; `--check` detects drift. External images may make requests to image hosts, but Demo never writes to Supabase.
