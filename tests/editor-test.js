@@ -308,7 +308,9 @@ const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
   // ---------- 14b. 資料表直接讀取不能繞過遮蔽 ----------
   const raw = await fetch(`${BASE}/rest/v1/trip_items?trip_id=eq.${tripId}`, { headers: { Authorization: 'Bearer ' + tok(U.stranger), apikey: 'test-anon-key' } }).then(r => r.json());
   const rawAnon = await fetch(`${BASE}/rest/v1/trip_items?trip_id=eq.${tripId}`, { headers: { Authorization: 'Bearer test-anon-key', apikey: 'test-anon-key' } }).then(r => r.json());
-  ok(Array.isArray(raw) && raw.length === 0 && Array.isArray(rawAnon) && rawAnon.length === 0, '14b 非成員直接查資料表拿不到卡片（訂位代碼不會外洩）');
+  // Column-level privacy denies SELECT * as well as RLS hiding rows. Both are safe outcomes.
+  const denied = x => (Array.isArray(x) && x.length === 0) || (!Array.isArray(x) && x?.code === '42501');
+  ok(denied(raw) && denied(rawAnon), '14b 非成員直接查資料表拿不到卡片（訂位代碼不會外洩）');
 
   // ---------- 14c. 公開行程預覽卡片＋照片 ----------
   const jfId = (await rpc(U.owner, 'get_trip', { p_trip: tripId })).items.find(i => i.title.startsWith('Jay Fai')).id;
