@@ -10,4 +10,4 @@ if (url !== 'https://mjxsqadrlzxwswooyljf.supabase.co' || !/^sb_publishable_[A-Z
 const path=new URL('../web/assets/config.js',import.meta.url);
 const existing=fs.readFileSync(path,'utf8');
 if (!existing.includes('YOUR-PROJECT-REF') || !existing.includes('YOUR-SUPABASE-ANON-KEY')) throw new Error('Expected unconfigured source');
-fs.writeFileSync(path,existing+'\n/* Isolated Beta only */\nObject.assign(window.TS_CONFIG, '+JSON.stringify({SUPABASE_URL:url,SUPABASE_ANON_KEY:key,AUTH_PROVIDERS:['email'],AI_PROVIDERS:[],BETA:true})+');\n');
+fs.writeFileSync(path,existing+'\n/* Isolated Beta only */\nObject.assign(window.TS_CONFIG, '+JSON.stringify({SUPABASE_URL:url,SUPABASE_ANON_KEY:key,AUTH_PROVIDERS:process.env.TS_BETA_GOOGLE_LOGIN==='1'?['google','email']:['email'],AI_PROVIDERS:[],BETA:true})+');\n');
