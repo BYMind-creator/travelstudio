@@ -8,7 +8,7 @@ const shots='live-shots';fs.mkdirSync(shots,{recursive:true});
  const b=await chromium.launch();let failed=0;
  const test=async(name,fn)=>{try{await fn();console.log('PASS '+name)}catch(e){failed++;console.error('FAIL '+name+': '+String(e.message).slice(0,900))}};
  const ctx=await b.newContext({viewport:{width:1280,height:900},locale:'zh-TW'});
- await ctx.addInitScript(()=>localStorage.setItem('ts-lang','zh'));
+ await ctx.addInitScript(()=>{if(location.origin==='https://travelstudio-v36-demo.vercel.app')localStorage.setItem('ts-lang','zh')});
  const p=await ctx.newPage();let errors=[];p.on('pageerror',e=>errors.push(e.message));
  let ids=[];
  try{
@@ -55,7 +55,7 @@ const shots='live-shots';fs.mkdirSync(shots,{recursive:true});
  });
  await test('手機：模板選單與無橫向溢出',async()=>{
   const m=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-TW'});
-  await m.addInitScript(()=>localStorage.setItem('ts-lang','zh'));const pg=await m.newPage();
+  await m.addInitScript(()=>{if(location.origin==='https://travelstudio-v36-demo.vercel.app')localStorage.setItem('ts-lang','zh')});const pg=await m.newPage();
   try{await pg.goto(BASE+'/index.html');await pg.locator('#templates .pc.tpl').first().waitFor({timeout:25000});await pg.locator('#menuBtn').click();await pg.locator('#menuPanel [data-nav=templates]').click();assert.equal(await pg.locator('#templates .pc.tpl').count(),10);assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await pg.screenshot({path:shots+'/mobile.png',fullPage:true})}finally{await m.close()}
  });
  await test('訪客：套用模板觸發登入與 Google 授權',async()=>{
@@ -71,7 +71,7 @@ const shots='live-shots';fs.mkdirSync(shots,{recursive:true});
   await p.waitForFunction(()=>document.readyState==='complete',{},{timeout:10000}).catch(()=>{});
  });
  await test('免登入 Demo：Real Feedback、重新整理、清除',async()=>{
-  const dc=await b.newContext({viewport:{width:390,height:844},locale:'zh-TW'});await dc.addInitScript(()=>localStorage.setItem('ts-lang','zh'));
+  const dc=await b.newContext({viewport:{width:390,height:844},locale:'zh-TW'});await dc.addInitScript(()=>{if(location.origin==='https://travelstudio-v36-demo.vercel.app')localStorage.setItem('ts-lang','zh')});
   const pg=await dc.newPage(),remote=[];pg.on('request',r=>{if(/supabase\.co|demo\.invalid/.test(r.url()))remote.push(r.url())});
   try{await pg.goto(BASE+'/demo.html');await pg.locator('#skel[hidden]').waitFor({state:'attached',timeout:20000});const c=pg.locator('.pc').filter({hasText:'台南孔廟'}).first();
    assert.equal(await c.locator('.vu').innerText(),'還沒確認');await c.locator('[data-act=visit][data-v=went]').click();await c.locator('[data-act=exp]').click();await pg.fill('#exStay','75');await pg.fill('#exQueue','0');await pg.click('#expForm button.bd');await c.locator('.xp:has-text("停留 75 分")').waitFor();
