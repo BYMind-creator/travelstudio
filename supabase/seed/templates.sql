@@ -16,8 +16,8 @@
 -- 需要先訂的項目標成「待訂」，套用後會自動出現在使用者的「出發前重要手寫小紙條」。
 -- 整趟都適用的注意事項寫在 notes（分享頁的「重要小紙條」，套用時會帶到使用者的行程）；
 -- 只跟某一天有關的注意事項留在那一天的「筆記」卡片。
--- 照片用線上圖片：cover（封面）與卡片的 photo 直接寫完整的 https 網址。目前都是 Unsplash 的圖
--- （Unsplash License：可商用、不強制標示作者），來源清單在同資料夾的 TEMPLATE_PHOTOS.md。
+-- 照片用線上圖片：cover（封面）與卡片的 photo 直接寫完整的 https 網址。原有 Unsplash 圖片與 Wikimedia Commons 開放授權照片
+-- （各圖授權見 TEMPLATE_PHOTOS.md 及網站 photo-credits.html）。
 -- 要換圖：把網址換掉後再執行一次這份檔案。網址裡的 w= 是寬度（封面 1600、每天的照片 960）。
 -- 目的地不在內建城市清單（places）時，不寫 place_slug，改寫 "dest": "目的地文字"（例如土耳其、埃及）；
 -- 這種模板沒有時區，分享頁標題旁也不會有城市郵戳。
@@ -74,7 +74,7 @@ begin
         { "kind": "place",    "title": "BIFF 廣場／南浦商圈" },
         { "kind": "food",     "title": "小吃：Burger Yo／元祖糖餅" } ] },
       { "subtitle": "釜山｜購物·回程", "items": [
-        { "kind": "place",     "title": "新世界百貨 Centum City" },
+        { "kind": "place",     "title": "新世界百貨 Centum City", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Centum_City%2C_Busan.jpg?width=960" },
         { "kind": "place",     "title": "Millac The Market／ZM-Millennial" },
         { "kind": "food",      "title": "Solsot 釜飯" },
         { "kind": "food",      "title": "Busan Bada Sand／Momos Coffee" },
@@ -114,7 +114,7 @@ begin
         { "kind": "place",    "title": "香港杜莎夫人蠟像館" },
         { "kind": "food",     "title": "Bakehouse 蛋塔（中環）" },
         { "kind": "food",     "title": "蘭芳園（中環）" },
-        { "kind": "place",    "title": "大館（中環）" },
+        { "kind": "place",    "title": "大館（中環）", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Tai_Kwun_from_Hongkong_-_Aug_2023.jpg?width=960" },
         { "kind": "place",    "title": "時代廣場（銅鑼灣）" },
         { "kind": "food",     "title": "Shake Shack（時代廣場）" } ] },
       { "subtitle": "迪士尼", "items": [
@@ -140,7 +140,7 @@ begin
     "days": [
       { "subtitle": "抵達·明洞", "items": [
         { "kind": "transport", "title": "抵達首爾" },
-        { "kind": "place",     "title": "明洞" },
+        { "kind": "place",     "title": "明洞", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Myeongdong_street.jpg?width=960" },
         { "kind": "place",     "title": "惠化" } ] },
       { "subtitle": "古宮·韓屋", "items": [
         { "kind": "note",     "title": "景福宮留意休館日；韓服先確認租借時間、押金與歸還地點" },
@@ -150,7 +150,7 @@ begin
         { "kind": "place",    "title": "仁寺洞" },
         { "kind": "place",    "title": "三清洞" } ] },
       { "subtitle": "滑雪一日", "items": [
-        { "kind": "activity", "title": "滑雪場一日遊（含雪具租借）", "booking": "todo" },
+        { "kind": "activity", "title": "滑雪場一日遊（含雪具租借）", "booking": "todo", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Ski_slopes_of_YongPyong_Resort%2C_2013-03-10.jpg?width=960" },
         { "kind": "note",     "title": "訂之前確認費用是否包含雪板、雪鞋、雪衣褲、安全帽、纜車與教練" },
         { "kind": "note",     "title": "確認接駁巴士的集合點與出發時間，以及旅遊保險有沒有涵蓋滑雪" } ] },
       { "subtitle": "東大門", "items": [
@@ -185,7 +185,7 @@ begin
         {"kind": "lodging", "title": "Highland Resort Hotel & Spa 火影主題房（只接受網路預約）", "booking": "todo"} ] },
       { "subtitle": "富士山｜河口湖", "items": [
         {"kind": "activity", "title": "河口湖租電動輔助腳踏車環湖", "photo": "https://images.unsplash.com/photo-1713346641342-dfb698c555a9?auto=format&fit=crop&w=960&q=80"},
-        {"kind": "place", "title": "大石公園"},
+        {"kind": "place", "title": "大石公園", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Fuji_from_Oishi_Park.jpg?width=960" },
         {"kind": "note", "title": "租車不接受預約，帶護照現場租；冬天約 17:00 前還車，結冰或下雪不要騎"},
         {"kind": "lodging", "title": "河口湖站附近飯店", "booking": "todo"} ] },
       { "subtitle": "富士山｜小賽車·山中湖", "items": [
@@ -213,7 +213,7 @@ begin
       { "subtitle": "東京｜日本橋", "items": [
         {"kind": "transport", "title": "抵達東京，先到飯店放行李"},
         {"kind": "lodging", "title": "東京飯店（上野、東京車站或品川周邊，連住 5 晚）", "booking": "todo"},
-        {"kind": "place", "title": "小網神社（財運御守）"},
+        {"kind": "place", "title": "小網神社（財運御守）", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Koami_Shrine%2C_Nihonbashi-Koamich%C5%8D%2C_Tokyo_-_Feb_10%2C_2026.jpg?width=960" },
         {"kind": "place", "title": "兜神社（投資祈願）"},
         {"kind": "note", "title": "兜神社沒有常駐人員，以參拜為主；御守在小網神社買。1、2 月週末人多，平日上午去"},
         {"kind": "activity", "title": "壽司巴士 SUSHI BUS", "booking": "todo"},
@@ -240,7 +240,7 @@ begin
         {"kind": "place", "title": "江之島", "photo": "https://images.unsplash.com/photo-1605371600861-715f380fdb71?auto=format&fit=crop&w=960&q=80"},
         {"kind": "note", "title": "鎌倉高校前拍照不要站在車道或鐵軌上；假日塞車，平日去比較順"} ] },
       { "subtitle": "回程", "items": [
-        {"kind": "place", "title": "東京買伴手禮"},
+        {"kind": "place", "title": "東京買伴手禮", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Exterior_-_Tokyo_Station_Marunouchi_Building_-_DSC09896.JPG?width=960" },
         {"kind": "transport", "title": "前往機場"} ] }
     ] }
   $j$::jsonb);
@@ -299,7 +299,7 @@ begin
       { "subtitle": "大阪｜卡丁車·回程", "items": [
         {"kind": "activity", "title": "Akiba Kart Osaka 公道卡丁車（原規劃 12:00–13:30）", "booking": "todo"},
         {"kind": "note", "title": "帶台灣駕照正本、日文譯本與護照；先確認保險與雨天取消規定"},
-        {"kind": "place", "title": "大阪購物、採買伴手禮"},
+        {"kind": "place", "title": "大阪購物、採買伴手禮", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Dotonbori_Street_at_Night.jpg?width=960" },
         {"kind": "food", "title": "拉麵或章魚燒"},
         {"kind": "transport", "title": "晚上前往關西機場"} ] }
     ] }
@@ -333,7 +333,7 @@ begin
         {"kind": "place", "title": "鄭王廟 Wat Arun", "photo": "https://images.unsplash.com/photo-1762950297550-1d8d7cce12ae?auto=format&fit=crop&w=960&q=80"},
         {"kind": "food", "title": "河畔餐廳看鄭王廟夕陽"} ] },
       { "subtitle": "逛街·泰式按摩", "items": [
-        {"kind": "place", "title": "暹羅商圈：Siam Paragon、Siam Center、centralwOrld"},
+        {"kind": "place", "title": "暹羅商圈：Siam Paragon、Siam Center、centralwOrld", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Siam_Paragon_New.jpg?width=960" },
         {"kind": "food", "title": "百貨美食街午餐"},
         {"kind": "activity", "title": "泰式按摩或 SPA", "booking": "todo"},
         {"kind": "food", "title": "晚餐：冬蔭功、泰式炒河粉、芒果糯米"} ] },
@@ -372,7 +372,7 @@ begin
       { "subtitle": "安平｜古堡·老街·漁光島", "items": [
         {"kind": "food", "title": "早餐：牛肉湯（清晨就開，賣完為止）"},
         {"kind": "place", "title": "安平古堡", "photo": "https://images.unsplash.com/photo-1677607223752-aa6ae7e582ae?auto=format&fit=crop&w=960&q=80"},
-        {"kind": "place", "title": "安平樹屋·德記洋行"},
+        {"kind": "place", "title": "安平樹屋·德記洋行", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/2010-02-18_Angping_Tree_House.jpg?width=960" },
         {"kind": "food", "title": "安平老街小吃：蝦餅、豆花、蜜餞"},
         {"kind": "place", "title": "漁光島看夕陽"},
         {"kind": "note", "title": "漁光島大眾運輸不方便，騎車或搭計程車；日落前到月牙灣"} ] },
@@ -411,7 +411,7 @@ begin
         {"kind": "lodging", "title": "番紅花城鄂圖曼老宅飯店", "booking": "todo"} ] },
       { "subtitle": "安卡拉 → 卡帕多奇亞", "items": [
         {"kind": "transport", "title": "搭車前往安卡拉"},
-        {"kind": "place", "title": "土耳其國父紀念館（安卡拉）"},
+        {"kind": "place", "title": "土耳其國父紀念館（安卡拉）", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Ankara_An%C4%B1tkabir.jpg?width=960" },
         {"kind": "place", "title": "圖茲鹽湖"},
         {"kind": "transport", "title": "搭車前往卡帕多奇亞"},
         {"kind": "lodging", "title": "卡帕多奇亞洞穴飯店（連住 2 晚）", "booking": "todo"} ] },
@@ -426,7 +426,7 @@ begin
       { "subtitle": "孔亞 → 棉堡", "items": [
         {"kind": "note", "title": "前一天熱氣球取消的話，今天清晨再排一次"},
         {"kind": "place", "title": "蘇丹哈尼商隊驛站（絲路）"},
-        {"kind": "place", "title": "梅夫拉納博物館（孔亞）"},
+        {"kind": "place", "title": "梅夫拉納博物館（孔亞）", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/MevlanaMuseum.jpg?width=960" },
         {"kind": "transport", "title": "搭車前往棉堡（長程車）"},
         {"kind": "lodging", "title": "棉堡溫泉飯店", "booking": "todo"} ] },
       { "subtitle": "棉堡 → 艾菲索斯", "items": [
@@ -475,7 +475,7 @@ begin
         {"kind": "transport", "title": "台北 → 開羅（中途轉機）", "booking": "todo"} ] },
       { "subtitle": "開羅｜抵達", "items": [
         {"kind": "transport", "title": "抵達開羅"},
-        {"kind": "place", "title": "薩拉丁城堡與穆罕默德·阿里清真寺"},
+        {"kind": "place", "title": "薩拉丁城堡與穆罕默德·阿里清真寺", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Muhamed_Ali_Mosque.jpg?width=960" },
         {"kind": "place", "title": "舊開羅科普特區"},
         {"kind": "note", "title": "長途飛行後行程排鬆，早點休息"} ] },
       { "subtitle": "吉薩｜金字塔", "items": [
@@ -495,7 +495,7 @@ begin
       { "subtitle": "亞斯文｜登上遊輪", "items": [
         {"kind": "transport", "title": "開羅 → 亞斯文（國內線）", "booking": "todo"},
         {"kind": "place", "title": "亞斯文高壩"},
-        {"kind": "place", "title": "未完成的方尖碑"},
+        {"kind": "place", "title": "未完成的方尖碑", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Unfinished_Obelisk_at_Aswan.JPG?width=960" },
         {"kind": "activity", "title": "三桅帆船遊尼羅河"},
         {"kind": "lodging", "title": "尼羅河遊輪（連住 3 晚）", "booking": "todo"} ] },
       { "subtitle": "阿布辛貝·康翁波", "items": [
@@ -506,7 +506,7 @@ begin
       { "subtitle": "艾德芙·路克索東岸", "items": [
         {"kind": "place", "title": "艾德芙神殿 Edfu（早上，常搭馬車前往）"},
         {"kind": "note", "title": "遊輪過伊斯納水閘，下午抵達路克索"},
-        {"kind": "place", "title": "路克索神殿（傍晚點燈後）"},
+        {"kind": "place", "title": "路克索神殿（傍晚點燈後）", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Luxor_Temple_at_night.jpg?width=960" },
         {"kind": "note", "title": "遊輪最後一晚"} ] },
       { "subtitle": "路克索 → 紅海", "items": [
         {"kind": "activity", "title": "路克索熱氣球（清晨，選項）", "booking": "todo"},
@@ -521,7 +521,7 @@ begin
         {"kind": "note", "title": "度假村自由活動"} ] },
       { "subtitle": "回開羅｜哈利利市集", "items": [
         {"kind": "transport", "title": "赫加達 → 開羅"},
-        {"kind": "place", "title": "哈利利市集"},
+        {"kind": "place", "title": "哈利利市集", "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Khan_El-Khalili.jpg?width=960" },
         {"kind": "food", "title": "埃及國民美食 Koshari"},
         {"kind": "transport", "title": "晚上前往機場"} ] },
       { "subtitle": "回程", "items": [

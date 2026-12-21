@@ -37,7 +37,7 @@ require('node:child_process').execFileSync(process.execPath,[require('node:path'
     }
    }
   }
-  assert.deepEqual([days,cards,photos,notes,maps,sites,bookings,nights,descs],[58,264,38,63,146,27,12,7,237]);
+  assert.deepEqual([days,cards,photos,notes,maps,sites,bookings,nights,descs],[58,264,54,63,146,27,12,7,237]);
   // Keep the existing legacy demo regression; its independent IndexedDB record is preserved.
   await page.goto('http://127.0.0.1:8770/demo.html?trip=d3600000-0000-4000-8000-000000000001');
   await page.waitForSelector('#skel[hidden]',{state:'attached'});

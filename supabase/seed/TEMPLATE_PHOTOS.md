@@ -128,3 +128,26 @@ v26 新增 24 張：土耳其 7 張、埃及 6 張、曼谷 5 張、台南 4 張
 | 第 9 天｜紅海浮潛或玻璃底船 | 赫加達外海的空拍：島嶼與淺海 | Bahaa Mourad | https://unsplash.com/photos/a-birds-eye-view-of-an-island-in-the-middle-of-the-ocean-JQJ2MTtL_TU |
 
 第 1、2、5、7、10、11 天沒有放照片。
+
+## 2026-12-21 補圖：Wikimedia Commons
+
+新增 16 張，沿用現有封面和圖片。下列授權取自各原始檔案頁，前端在照片附近顯示作者、授權及來源連結（`web/photo-credits.html`）。滑雪場及購物區域為情境示意，不代表指定業者。未取得品牌／角色圖片可重用授權的活動仍留白；不以假照片替代。遠端圖片可能受網路、主機限流影響。
+
+| 模板 | 天 | 照片 | 作者 | 授權 |
+|---|---:|---|---|---|
+| 釜山·大邱·慶州 | 5 | [釜山 Centum City 百貨外觀](https://commons.wikimedia.org/wiki/File:Centum_City%2C_Busan.jpg) | Chris Yunker | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| 香港市區＋迪士尼 | 3 | [香港大館建築群](https://commons.wikimedia.org/wiki/File:Tai_Kwun_from_Hongkong_-_Aug_2023.jpg) | HGShg | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 首爾＋滑雪 | 1 | [明洞街景](https://commons.wikimedia.org/wiki/File:Myeongdong_street.jpg) | Izzatfikry99 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| 首爾＋滑雪 | 3 | [韓國龍平滑雪場（滑雪活動示意，非指定場地）](https://commons.wikimedia.org/wiki/File:Ski_slopes_of_YongPyong_Resort%2C_2013-03-10.jpg) | Kalatpadai | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 富士山·河口湖·山中湖 | 2 | [大石公園望河口湖及富士山](https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Oishi_Park.jpg) | Alpsdake | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 東京·橫濱·鎌倉 | 1 | [東京小網神社](https://commons.wikimedia.org/wiki/File:Koami_Shrine%2C_Nihonbashi-Koamich%C5%8D%2C_Tokyo_-_Feb_10%2C_2026.jpg) | Ken Marshall | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| 東京·橫濱·鎌倉 | 6 | [東京車站丸之內外觀（採買區域示意）](https://commons.wikimedia.org/wiki/File:Exterior_-_Tokyo_Station_Marunouchi_Building_-_DSC09896.JPG) | Daderot | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 大阪·京都·淡路島·吉卜力 | 6 | [大阪道頓堀／心齋橋商圈街景（購物區域示意）](https://commons.wikimedia.org/wiki/File:Dotonbori_Street_at_Night.jpg) | Ethan Doyle White | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 曼谷＋夜市 | 3 | [曼谷 Siam Paragon 外觀](https://commons.wikimedia.org/wiki/File:Siam_Paragon_New.jpg) | TunTunWin | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| 台南·安平·奇美 | 2 | [安平樹屋](https://commons.wikimedia.org/wiki/File:2010-02-18_Angping_Tree_House.jpg) | eazytraveler | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| 土耳其經典環線 | 3 | [安卡拉國父紀念館](https://commons.wikimedia.org/wiki/File:Ankara_An%C4%B1tkabir.jpg) | Gulceacet | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 土耳其經典環線 | 5 | [孔亞梅夫拉納博物館](https://commons.wikimedia.org/wiki/File:MevlanaMuseum.jpg) | Niels Elgaard Larsen | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| 埃及古文明 | 2 | [開羅穆罕默德·阿里清真寺](https://commons.wikimedia.org/wiki/File:Muhamed_Ali_Mosque.jpg) | Hesham Ebaid | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| 埃及古文明 | 5 | [亞斯文未完成的方尖碑](https://commons.wikimedia.org/wiki/File:Unfinished_Obelisk_at_Aswan.JPG) | Glenn Ashton | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| 埃及古文明 | 7 | [路克索神殿夜間石柱](https://commons.wikimedia.org/wiki/File:Luxor_Temple_at_night.jpg) | Sandy Gamal | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 埃及古文明 | 10 | [開羅哈利利市集](https://commons.wikimedia.org/wiki/File:Khan_El-Khalili.jpg) | Peter Astbury | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
