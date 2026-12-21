@@ -515,7 +515,7 @@ function visibleReview(r){
 }
 function reviewHtml(i) {
  if(i.kind==='note')return '';
- const active=canEdit()&&i.visit_status==='went'&&!wantRead, r=ownReview(i), disabled=active?'':'disabled';
+ const active=canEdit()&&i.visit_status==='went'&&!reading, r=ownReview(i), disabled=active?'':'disabled';
  const others=(i.reviews||[]).filter(x=>!x.mine).map(visibleReview).join('');
  if(!role())return others?`<div class="review public-review">${others}</div>`:'';
  const stars=[1,2,3,4,5].map(n=>`<button type="button" class="review-star${Number(r.rating)>=n?' filled':''}" data-act="review-rating" data-id="${i.id}" data-v="${n}" aria-label="${esc(t('reviewStars')(n))}" aria-pressed="${r.rating===n}" ${disabled}>${Number(r.rating)>=n?'★':'☆'}</button>`).join('');
@@ -527,14 +527,14 @@ function reviewHtml(i) {
 }
 let reviewDialog=null;
 function openReviewDetails(i){
- if(!canEdit()||i.visit_status!=='went'||wantRead)return;
+ if(!canEdit()||i.visit_status!=='went'||reading)return;
  const r=ownReview(i);
  if(!reviewDialog){reviewDialog=document.createElement('dialog');reviewDialog.className='dlg review-dialog';reviewDialog.id='reviewDlg';document.body.append(reviewDialog);}
  const dlg=reviewDialog;
  dlg.innerHTML=`<form id="reviewForm"><div class="dlg-h"><h2>${reviewText('旅後評價','Visit review')}</h2><p>${esc(i.title)}</p></div><div class="dlg-b review-form">
  <label for="reviewBody">${reviewText('實際體驗心得（選填）','Review (optional)')}</label><textarea id="reviewBody" rows="4" maxlength="1000" placeholder="${reviewText('值得去嗎？有什麼想提醒下次的自己？','What would you tell your future self?')}">${esc(r.body||'')}</textarea>
  <label for="reviewFile">${reviewText('實際造訪照片（選填，1 張，最多 5 MB）','Visit photo (optional, one, max 5 MB)')}</label><input type="file" id="reviewFile" accept="image/jpeg,image/png,image/webp">
- ${window.TS_PHOTOS.reviewDisplay(r)?`<img class="review-photo" src="${esc(window.TS_PHOTOS.reviewDisplay(r))}" alt=""><label><input type="checkbox" id="reviewRemove"> ${reviewText('移除原本照片','Remove current photo')}</label>`:''}
+ ${window.TS_PHOTOS.reviewDisplay(r)?`<img class="review-photo" src="${esc(window.TS_PHOTOS.reviewDisplay(r))}" alt="">`:''}${r.photo_path||r.photo_data?`<label><input type="checkbox" id="reviewRemove"> ${reviewText('移除原本照片','Remove current photo')}</label>`:''}
  <label for="reviewScope">${reviewText('評價公開範圍','Review visibility')}</label><select id="reviewScope">${['private','members','public'].map(v=>`<option value="${v}" ${r.visibility===v?'selected':''}>${reviewScope(v)}</option>`).join('')}</select>
  <p class="meta">${reviewText('預設僅自己。公開評價只會顯示在已公開的行程；請只上傳有權使用的照片。','Private by default. Public reviews appear only on public trips; upload photos you may share.')}</p>
  <label id="reviewPublicNotice" hidden><input type="checkbox" id="reviewPublicAgree"> ${reviewText('我同意在公開行程顯示此評價與照片','I agree to display this review and photo on a public trip')}</label>
@@ -544,7 +544,7 @@ function openReviewDetails(i){
  scope.addEventListener('change',sync);dlg.querySelector('#reviewCancel').onclick=()=>dlg.close();
  dlg.querySelector('form').onsubmit=async ev=>{
  ev.preventDefault();const btn=dlg.querySelector('#reviewSave'),err=dlg.querySelector('#reviewError'),file=dlg.querySelector('#reviewFile').files[0];
- btn.disabled=true;err.textContent='';
+ btn.disabled=true;err.textContent='';let newUpload=null;
  try{
  let path=dlg.querySelector('#reviewRemove')?.checked?null:r.photo_path||null,photoData=dlg.querySelector('#reviewRemove')?.checked?null:r.photo_data||null;
  if(file){
@@ -552,12 +552,14 @@ function openReviewDetails(i){
   if(window.TS_DEMO){photoData=await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(file);});}
   else {if(!navigator.onLine)throw Error(reviewText('上傳照片需要網路連線。','Photo upload needs a connection.'));
   const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];path=i.id+'/'+crypto.randomUUID()+'.'+ext;
-  const up=await sb.storage.from('review-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;}
+  const up=await sb.storage.from('review-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;newUpload=path;}
  }
  const value={body:dlg.querySelector('#reviewBody').value,visibility:scope.value,photo_path:path};
  if(window.TS_DEMO)value.photo_data=photoData;
- await write('set_review',{p_item:i.id,p_field:'details',p_value:value});dlg.close();
- }catch(e){err.textContent=e.message||reviewText('儲存失敗','Save failed');}finally{btn.disabled=false;}
+ const result=await write('set_review',{p_item:i.id,p_field:'details',p_value:value});
+ if(result&&!window.TS_DEMO&&r.photo_path&&r.photo_path!==path)await sb.storage.from('review-photos').remove([r.photo_path]).catch(()=>{});
+ dlg.close();
+ }catch(e){if(newUpload)await sb.storage.from('review-photos').remove([newUpload]).catch(()=>{});err.textContent=e.message||reviewText('儲存失敗','Save failed');}finally{btn.disabled=false;}
  };
  dlg.showModal();
 }
@@ -1099,7 +1101,7 @@ document.addEventListener('click', async e => {
     case 'review-details': openReviewDetails(it); break;
     case 'review-clear': {
       if(!canEdit() || it?.visit_status!=='went') break;
-      confirmBox(reviewText('清除我的評價？','Clear my review?'),reviewText('星等、推薦、評語及照片都會移除。','Remove rating, recommendation, text and photo.'),t('reviewClear'),()=>write('set_review',{p_item:id,p_field:'clear',p_value:null}).catch(()=>{})); break;
+      confirmBox(reviewText('清除我的評價？','Clear my review?'),reviewText('星等、推薦、評語及照片都會移除。','Remove rating, recommendation, text and photo.'),t('reviewClear'),async()=>{try{const old=ownReview(it).photo_path;const result=await write('set_review',{p_item:id,p_field:'clear',p_value:null});if(result&&old&&!window.TS_DEMO)await sb.storage.from('review-photos').remove([old]);}catch(_){}}); break;
     }
     case 'actual': {
       const cur = it.currency || data.trip.base_currency;

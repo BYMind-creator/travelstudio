@@ -56,8 +56,10 @@ require('node:child_process').execFileSync(process.execPath,[require('node:path'
   await card.locator('[data-act=review-details]').click();
   await page.fill('#reviewBody','旅後心得測試');
   await page.selectOption('#reviewScope','members');
+  await page.locator('#reviewFile').setInputFiles({name:'review.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=','base64')});
   await page.click('#reviewSave');
   await card.locator('.review-entry:has-text("旅後心得測試")').waitFor();
+  await card.locator('.review-entry img.review-photo').waitFor();
   await card.locator('[data-act=exp]').click();
   await page.waitForSelector('#expDlg[open]');
   await page.fill('#exStay','75');
@@ -71,6 +73,7 @@ require('node:child_process').execFileSync(process.execPath,[require('node:path'
   assert.equal(await card.locator('.xp:has-text("排隊 0 分")').count(),1);
   assert.equal(await card.locator('[data-act=review-rating][data-v="4"][aria-pressed=true]').count(),1);
   assert.equal(await card.locator('.review-entry:has-text("旅後心得測試")').count(),1);
+  assert.equal(await card.locator('.review-entry img.review-photo').count(),1);
   assert.equal(await card.locator('[data-act=review-recommend][data-v="true"][aria-pressed=true]').count(),1);
   await card.locator('[data-act=visit][data-v=skipped]').click();
   await card.locator('[data-act=exp]').waitFor({state:'detached'});

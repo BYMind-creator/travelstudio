@@ -142,7 +142,7 @@ async function signOut() {
 let consentNext=null;
 const LOGIN_ACCEPT='ts-login-terms-accept';
 async function recordLoginConsent(){
- if(!isFull())return;
+ if(!isFull())throw new Error('not_signed_in');
  await loadConsent();
  if(!consented){await rpc('record_consent',{p_stats:null,p_marketing:false});consented=true;}
  $('inlineConsent').hidden=true;

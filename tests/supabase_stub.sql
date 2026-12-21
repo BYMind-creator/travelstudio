@@ -18,7 +18,7 @@ create table storage.buckets (
 );
 create table storage.objects (
   id uuid primary key default gen_random_uuid(), bucket_id text not null references storage.buckets(id),
-  name text not null, unique(bucket_id, name)
+  name text not null, owner_id text default auth.uid()::text, unique(bucket_id, name)
 );
 create function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:greatest(cardinality(string_to_array(name, '/'))-1,0)]

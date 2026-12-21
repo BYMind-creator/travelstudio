@@ -47,7 +47,7 @@ function action(d,name,a){
  case 'get_trip':{const {receipts,...view}=d;for(const i of view.items){if(!i.reviews&& (i.rating!=null||i.recommended!=null))i.reviews=[{id:uid(),mine:true,rating:i.rating??null,recommended:i.recommended??null,visibility:'members'}];}return view;}
  case 'editor_write_once':if(Object.hasOwn(d.receipts,a.p_operation))return d.receipts[a.p_operation];{const r=action(d,a.p_action,a.p_args);d.receipts[a.p_operation]=copy(r??null);return r;}
  case 'add_item':{day(a.p_day);const x=item(a.p_day,a.p_kind,a.p_title,d.items.filter(i=>i.day_id===a.p_day).length);d.items.push(x);return x;}
- case 'update_item':{const x=find(a.p_item);Object.assign(x,a.p_patch);if(x.kind==='note'){x.rating=null;x.recommended=null;x.reviews=[];x.reviews=[];}for(const k of Object.keys(a.p_patch))x.field_versions[k]=(x.field_versions[k]||0)+1;return {item:x,conflicts:[]};}
+ case 'update_item':{const x=find(a.p_item);Object.assign(x,a.p_patch);if(x.kind==='note'){x.rating=null;x.recommended=null;x.reviews=[];}for(const k of Object.keys(a.p_patch))x.field_versions[k]=(x.field_versions[k]||0)+1;return {item:x,conflicts:[]};}
  case 'delete_item':d.items=d.items.filter(x=>x.id!==a.p_item);d.memos=d.memos.filter(x=>x.item_id!==a.p_item);return true;
  case 'duplicate_item':{const x={...copy(find(a.p_item)),id:uid(),visit_status:'unknown',visited_at:null,stay_min:null,queue_min:null,rating:null,recommended:null,reviews:[],actual_minor:null};x.sort+=0.5;d.items.push(x);return x;}
  case 'move_item':{const x=find(a.p_item);day(a.p_day);const list=d.items.filter(i=>i.day_id===a.p_day&&i.id!==x.id).sort((a,b)=>a.sort-b.sort);x.day_id=a.p_day;list.splice(Math.max(0,a.p_index),0,x);list.forEach((i,n)=>i.sort=n);return true;}

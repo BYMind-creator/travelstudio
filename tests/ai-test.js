@@ -47,8 +47,6 @@ const ok = (c, n) => { results.push(`${c ? 'PASS' : 'FAIL'}  ${n}`); if (!c) fai
     await p.click('#authDlg [data-auth=email]');
     await p.fill('#authEmail', 'ai.user@example.com'); await p.click('#authDlg .auth-primary');
     await p.fill('#authCode', '123456'); await p.click('#authDlg .auth-primary');
-    await p.waitForSelector('#consentDlg[open]');
-    await p.click('#cAgree');   // v20：沒有統計勾選框，預設加入
     await p.waitForSelector('#aiDlg[open] #aiDoneBox:not([hidden])', { timeout: 8000 }).then(() => ok(true, '4 登入與同意後自動送出，顯示「已記下」'), () => ok(false, '4 送出結果'));
     ok(/必去\s*大皇宮、臥佛寺\s*必吃/.test(await p.locator('#aiDoneBox').innerText()), '4 結果畫面列出必去（重複與空行已去掉）');
     await p.screenshot({ path: `${SHOTS}/ai_done.png` });
