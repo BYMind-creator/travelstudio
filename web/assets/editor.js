@@ -478,21 +478,28 @@ function stampHtml(i) {
   const shown = out.slice(0, 3).join('') + (out.length > 3 ? `<span class="meta">+${out.length - 3}</span>` : '');
   return `<div class="stamps">${shown}${canEdit() ? `<button class="addstamp edit-only" data-act="stampPick" data-id="${i.id}" aria-label="${t('addStamp')}">${ic('ti-plus')}</button>` : ''}</div>`;
 }
-function card(i, list, k, conf, d) {
-  const c = conf[i.id], ex = i.extra || {}, hw = hoursWarn(i, d.date);
-  const dur = i.start_time && i.end_time ? toMin(i.end_time) - toMin(i.start_time) : null;
-  const bk = i.booking_status === 'booked' ? `<span class="st ok">${ic('ti-check')}${t('booked')}</span>`
+function bookingBadge(i) {
+  return i.booking_status === 'booked' ? `<span class="st ok">${ic('ti-check')}${t('booked')}</span>`
     : i.booking_status === 'todo' ? `<span class="st todo">${ic('ti-ticket')}${t('todo')}</span>`
     : i.booking_status === 'none_needed' ? `<span class="st ok">${ic('ti-check')}${t('noNeed')}</span>` : '';
-  const pp = perPerson(i), est = estOf(i);
-  const memos = (data.memos || []).filter(m => m.item_id === i.id);
-  const links = [
+}
+function cardLinks(i) {
+  const ex=i.extra || {};
+  return [
     safeUrl(ex.map_url) ? `<a class="lk" data-out="map" href="${esc(ex.map_url)}" target="_blank" rel="noopener noreferrer">${ic('ti-map-pin')}${t('map')}</a>` : '',
     safeUrl(ex.site_url) ? `<a class="lk" data-out="site" href="${esc(ex.site_url)}" target="_blank" rel="noopener noreferrer">${ic('ti-world')}${t('site')}</a>` : '',
     safeUrl(i.booking_url) ? `<a class="lk dk" data-out="booking" href="${esc(i.booking_url)}" target="_blank" rel="noopener noreferrer">${ic('ti-ticket')}${t('bookingLink')}${i.booking_code ? ' · ' + esc(i.booking_code) : ''}</a>` : '',
     !safeUrl(i.booking_url) && i.booking_code ? `<span class="lk">${ic('ti-ticket')}${t('codeLabel')}${esc(i.booking_code)}</span>` : '',
     i.remind_on && i.booking_status !== 'booked' ? `<span class="lk">${ic('ti-bell')}${t('remind')(t('md')(parse(i.remind_on)))}</span>` : ''
   ].join('');
+}
+function card(i, list, k, conf, d) {
+  const c = conf[i.id], ex = i.extra || {}, hw = hoursWarn(i, d.date);
+  const dur = i.start_time && i.end_time ? toMin(i.end_time) - toMin(i.start_time) : null;
+  const bk = bookingBadge(i);
+  const pp = perPerson(i), est = estOf(i);
+  const memos = (data.memos || []).filter(m => m.item_id === i.id);
+  const links = cardLinks(i);
   const hours = ex.hours && (ex.hours.open || (ex.hours.closed || []).length) ? `<span class="meta">${ex.hours.open ? t('hoursShort')(ex.hours.open, ex.hours.close) : ''}${(ex.hours.closed || []).length ? ` · ${t('closedOn')((ex.hours.closed).map(w => t('wd')[w]).join('、'))}` : ''}</span>` : '';
   const visit = tripStarted() && i.kind !== 'note' ? `<div class="visit">${ic('ti-checkbox')}<span>${t('visitQ')}</span>
       <button data-act="visit" data-id="${i.id}" data-v="went" aria-pressed="${i.visit_status === 'went'}" ${canEdit() ? '' : 'disabled'}>${ic('ti-check')}${t('went')}</button>
@@ -538,10 +545,11 @@ function card(i, list, k, conf, d) {
   </article>`;
 }
 function ticket(i, list, k) {
-  const ex = i.extra || {}, mode = ex.mode || 'taxi', est = estOf(i);
+  const ex = i.extra || {}, mode = ex.mode || '', est = estOf(i);
   const prev = list.slice(0, k).reverse().find(x => x.kind !== 'transport'), next = list.slice(k + 1).find(x => x.kind !== 'transport');
-  const note = [ex.duration ? t('aboutMin')(ex.duration) : '', est != null ? money(est, i.currency) + (i.cost_basis === 'group' ? t('perGroup') : t('perP')) + (ex.ai_est ? t('aiEstParen') : '') : '', i.start_time ? t('departAt')(hhmm(i.start_time)) : ''].filter(Boolean).join(' · ');
-  return `<div class="tk" id="item-${i.id}">${ic(MODE_ICON[mode] || 'ti-car', 'font-size:22px')}<div class="tx"><b>${esc(i.title)}</b><br><span class="hand">${esc(note || (prev && next ? `${prev.title} → ${next.title}` : ''))}</span></div>
+  const note = [mode && t('modes')[mode] ? t('modes')[mode] : '', ex.duration ? t('aboutMin')(ex.duration) : '', est != null ? money(est, i.currency) + (i.cost_basis === 'group' ? t('perGroup') : t('perP')) + (ex.ai_est ? t('aiEstParen') : '') : '', i.start_time ? t('departAt')(hhmm(i.start_time)) + (i.end_time ? ' – ' + hhmm(i.end_time) : '') : ''].filter(Boolean).join(' · ');
+  const links=cardLinks(i), bk=bookingBadge(i);
+  return `<div class="tk" id="item-${i.id}">${ic(MODE_ICON[mode] || 'ti-ticket', 'font-size:22px')}<div class="tx"><b>${esc(i.title)}</b><br><span class="hand">${esc(note || (prev && next ? `${prev.title} → ${next.title}` : ''))}</span>${bk || i.is_fixed ? `<div class="tk-meta">${bk}${i.is_fixed ? `<span class="lock">${ic('ti-lock')} ${t('fixed')}</span>` : ''}</div>` : ''}${ex.desc ? `<p class="desc">${esc(ex.desc)}</p>` : ''}${links ? `<div class="btns">${links}</div>` : ''}</div>
     ${ex.duration ? `<span class="dur">${t('minutes')(ex.duration)}</span>${ex.dur_est ? `<span class="ai-est">${t('aiEst')}</span>` : ''}` : ''}
     <span class="ops edit-only" style="display:inline-flex;gap:6px">
       <button class="edit" data-act="up" data-id="${i.id}" aria-label="${t('up')}" ${k === 0 ? 'disabled' : ''}>${ic('ti-arrow-up')}</button>
@@ -553,7 +561,7 @@ function renderAside() {
   const d = day(); if (!d) return;
   const list = itemsOf(d.id), conf = conflictsOf(list);
   const tl = list.filter(i => i.kind !== 'note').map(i => {
-    if (i.kind === 'transport') return `<div class="tr"><div class="r"><b>${ic(MODE_ICON[(i.extra || {}).mode] || 'ti-car')} ${esc(i.title)}</b><span class="m">${(i.extra || {}).duration ? t('minutes')(i.extra.duration) : ''}</span></div></div>`;
+    if (i.kind === 'transport') return `<div class="tr"><div class="r"><b>${ic(MODE_ICON[(i.extra || {}).mode] || 'ti-ticket')} ${esc(i.title)}</b><span class="m">${(i.extra || {}).duration ? t('minutes')(i.extra.duration) : ''}</span></div></div>`;
     const c = conf[i.id], lx = i.extra || {};
     const lg = legOf(i, list) ? `<div class="tr tleg"><div class="r"><b>${ic(MODE_ICON[lx.leg_mode] || 'ti-clock')} ${lx.leg_mode && t('modes')[lx.leg_mode] ? t('modes')[lx.leg_mode] : t('legShort')}</b><span class="m">${lx.leg_est ? `<span class="ai-est">${t('aiEst')}</span> ` : ''}${t('minutes')(lx.leg_min)}</span></div></div>` : '';
     return `${lg}<div class="tli${i.is_fixed ? ' fixed' : ''}${c ? ' cf' : ''}">${c ? '<div class="box">' : ''}<div class="r"><span class="t">${i.start_time ? hhmm(i.start_time) + (i.end_time ? ' – ' + hhmm(i.end_time) : '') : t('noTime')}${i.is_fixed ? ` <span class="lock">${ic('ti-lock')} ${t('fixed')}</span>` : ''}</span><span class="d">${i.booking_status === 'todo' ? t('todo') : ''}</span></div><p class="n"><a href="#item-${i.id}" style="text-decoration:none">${esc(i.title)}</a></p><p class="s">${t('kinds')[i.kind]}</p>${c ? `<p class="tip">${ic('ti-bolt')} ${t('conflict')}</p></div>` : ''}</div>`;
@@ -618,7 +626,7 @@ function openEditor(id) {
       <div><label class="fl" for="f_end">${t('fEnd')}</label><input class="inp" type="time" id="f_end" value="${hhmm(i.end_time)}"></div>
       <div><label class="chk" style="margin-top:34px"><input type="checkbox" id="f_fixed" ${i.is_fixed ? 'checked' : ''}>${ic('ti-lock')}${t('fixed')}</label></div></div>
     <p class="hint">${t('fixedHint')}</p>
-    <div data-show="transport"><div class="row2"><div><label class="fl" for="f_mode">${t('fMode')}</label><select class="sel" id="f_mode">${Object.keys(MODE_ICON).map(m => `<option value="${m}" ${m === (ex.mode || 'taxi') ? 'selected' : ''}>${t('modes')[m]}</option>`).join('')}</select></div>
+    <div data-show="transport"><div class="row2"><div><label class="fl" for="f_mode">${t('fMode')}</label><select class="sel" id="f_mode"><option value="">—</option>${Object.keys(MODE_ICON).map(m => `<option value="${m}" ${m === ex.mode ? 'selected' : ''}>${t('modes')[m]}</option>`).join('')}</select></div>
       <div><label class="fl" for="f_dur">${t('fDuration')}</label><input class="inp" type="number" min="0" max="1440" id="f_dur" value="${ex.duration || ''}"></div></div>
       ${ex.dur_est ? `<label class="chk ai-est-chk"><input type="checkbox" id="f_durest" checked><span><span class="ai-est">${t('aiEst')}</span> ${t('durEstKeep')}</span></label><p class="meta">${t('durEstHint')}</p>` : ''}</div>
     <div data-show="lodging"><label class="fl" for="f_endday">${t('fLastNight')}</label><select class="sel" id="f_endday">${dayOpts}</select></div>
@@ -627,8 +635,9 @@ function openEditor(id) {
         <div><label class="fl" for="f_legmin">${t('fLegMin')}</label><input class="inp" type="number" min="1" max="1440" step="1" id="f_legmin" value="${ex.leg_min || ''}"></div></div>
       <p class="hint">${t('legHint')}</p>
       ${ex.leg_est ? `<label class="chk ai-est-chk"><input type="checkbox" id="f_legest" checked><span><span class="ai-est">${t('aiEst')}</span> ${t('durEstKeep')}</span></label><p class="meta">${t('durEstHint')}</p>` : ''}</div>
+    <div>
+      <label class="fl" for="f_desc">${t('fDesc')}</label><textarea class="ta" id="f_desc" maxlength="1000">${esc(ex.desc || '')}</textarea></div>
     <div data-hide="transport note">
-      <label class="fl" for="f_desc">${t('fDesc')}</label><textarea class="ta" id="f_desc" maxlength="1000">${esc(ex.desc || '')}</textarea>
       <div class="fsec"><h3>${ic('ti-photo')}${t('fPhoto')}</h3>
         <div class="row2"><div><label class="fl" for="f_photo">${t('fPhotoUrl')}</label><input class="inp" id="f_photo" inputmode="url" placeholder="https://" value="${esc(ex.photo_url || '')}"></div>
         <div><label class="fl" for="f_upload">${t('fUpload')}</label><input class="inp" type="file" id="f_upload" accept="image/jpeg,image/png,image/webp" style="padding:8px"></div></div>
@@ -646,7 +655,7 @@ function openEditor(id) {
       <div class="row2"><div><label class="fl" for="f_basis">${t('fBasis')}</label><select class="sel" id="f_basis"><option value="per_person" ${i.cost_basis !== 'group' ? 'selected' : ''}>${t('perPersonL')}</option><option value="group" ${i.cost_basis === 'group' ? 'selected' : ''}>${t('wholeGroup')}</option></select></div>
         <div><label class="fl" for="f_paid">${t('fPaid')}</label><input class="inp" type="number" min="0" step="any" id="f_paid" value="${toMajor(i.paid_minor, cur)}"></div></div>
       ${ex.ai_est ? `<label class="chk ai-est-chk"><input type="checkbox" id="f_aiest" checked><span><span class="ai-est">${t('aiEst')}</span> ${t('aiEstKeep')}</span></label><p class="meta">${t('aiEstHint')}</p>` : ''}</div>
-    <div class="fsec" data-hide="note transport"><h3>${ic('ti-ticket')}${t('fBooking')}</h3>
+    <div class="fsec" data-hide="note"><h3>${ic('ti-ticket')}${t('fBooking')}</h3>
       <div class="row2"><div><label class="fl" for="f_bstat">${t('fBookStatus')}</label><select class="sel" id="f_bstat"><option value="">—</option>${['todo', 'booked', 'none_needed'].map(s => `<option value="${s}" ${s === i.booking_status ? 'selected' : ''}>${t('bstat')[s]}</option>`).join('')}</select></div>
         <div><label class="fl" for="f_remind">${t('fRemind')}</label><input class="inp" type="date" id="f_remind" value="${esc(i.remind_on || '')}"></div></div>
       <div class="row2"><div><label class="fl" for="f_burl">${t('fBookUrl')}</label><input class="inp" id="f_burl" inputmode="url" placeholder="https://" value="${esc(i.booking_url || '')}"></div>

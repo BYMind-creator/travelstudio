@@ -107,6 +107,36 @@ function watch(p) {
     await lay.close();
   }
 
+  // ---------- 3c. 逐一檢查所有原版模板、日期與卡片資訊 ----------
+  const specs=[...fs.readFileSync(path.join(__dirname,'..','supabase','seed','templates.sql'),'utf8').matchAll(/\$j\$\s*([\s\S]*?)\s*\$j\$::jsonb/g)].map(m=>JSON.parse(m[1]));
+  for(const width of [1280,390]){
+    const ac=await ctxFor(b,{viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
+    const ap=watch(await ac.newPage()); let total=0,problems=[];
+    for(const spec of specs){
+      const id=psql("select t.id from public.trips t join public.trip_templates m on m.trip_id=t.id where t.title='"+spec.title.replaceAll("'","''")+"'");
+      await ap.goto(BASE+'/editor.html?trip='+id+'&mode=read');
+      await ap.waitForSelector('#skel[hidden]',{state:'attached'});
+      for(let d=0;d<spec.days.length;d++){
+        await ap.locator('[data-act=day][data-dix="'+d+'"]').click();
+        await ap.waitForFunction(d=>document.querySelector('[data-act=day][aria-selected=true]')?.dataset.dix===String(d),d);
+        const got=await ap.locator('#main > .pc,#main > .tk').evaluateAll(nodes=>nodes.map(n=>{
+          const title=n.querySelector('.info h3,.tx>b'),p=n.querySelector('.pola'),caption=p?.querySelector('.hand'),image=p?.querySelector('.ph,img');
+          return {title:title?.childNodes[0]?.textContent?.trim(),booking:n.querySelector('.st')?.textContent?.trim()||'',fixed:!!n.querySelector('.lock'),photo:n.querySelector('.pola img')?.getAttribute('src')||'',captionOk:!p||!!caption&&!!image&&caption.offsetTop>=image.offsetTop+image.offsetHeight&&caption.scrollWidth<=caption.clientWidth+1};
+        }));
+        const want=spec.days[d].items;
+        total+=got.length;
+        if(got.length!==want.length)problems.push(spec.title+' day '+(d+1)+' count '+got.length+'/'+want.length);
+        want.forEach((it,k)=>{
+          const g=got[k];
+          if(!g||g.title!==it.title||it.booking==='todo'&&!g.booking.includes('待預約')||it.fixed&&!g.fixed||it.photo&&g.photo!==it.photo||!g.captionOk)problems.push(spec.title+' day '+(d+1)+': '+it.title+' '+JSON.stringify(g));
+        });
+      }
+    }
+    ok(total===264&&problems.length===0,'3c '+width+'px 全部264張卡片、標題、預約、固定時間、照片與圖說 '+problems.slice(0,5).join(' | '));
+    ok(ap.errs.length===0,'3c '+width+'px 全模板無程式錯誤 '+ap.errs.slice(0,3).join(' | '));
+    await ac.close();
+  }
+
   // ---------- 4. 從閱讀頁按「用這份開始」→ 回首頁 → 登入 → 同意 → 選出發日期 ----------
   await Promise.all([p.waitForURL(/index\.html/), p.click('#banner [data-act=copyPublic]')]);
   await p.waitForSelector('#authDlg[open]');

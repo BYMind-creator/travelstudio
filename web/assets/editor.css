@@ -393,3 +393,13 @@ dialog.dlg::backdrop{background:rgba(48,42,37,.45)}
 
 .visit .vu{color:var(--soft);font-style:italic}
 .visit .xp{display:inline-flex;gap:3px;align-items:center;color:var(--ink)}
+
+/* Wrap all itinerary information without altering the scrapbook structure. */
+.pc .info,.tk .tx,.dh>div,.lodge>span,.memo .row>span:first-child,.top h1{min-width:0;overflow-wrap:anywhere}
+.info h3,.info h3 .meta,.desc,.tk .hand,.tli .n,.sub-edit,.rm,.lodge,.foot .who,.lk{overflow-wrap:anywhere;word-break:normal}
+.btns,.stamps,.tk-meta,.cost .r{flex-wrap:wrap}
+.tk-meta{display:flex;gap:6px;align-items:center;margin-top:8px}
+.tk .btns{margin-top:8px}
+.tk .lk{max-width:100%;white-space:normal}
+.visit .act+.act{margin-left:0}
+@media(max-width:480px){.rm{flex-wrap:wrap}.rm.sn .tag{margin-left:18px}.tk .tx{flex-basis:70%}.pola{width:100%;max-width:300px}.info h3{gap:6px}}
