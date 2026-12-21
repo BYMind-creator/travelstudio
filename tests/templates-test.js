@@ -40,6 +40,11 @@ function watch(p) {
         insert into auth.users (id, email, is_anonymous) values ('${TINA.id}', '${TINA.email}', false) on conflict (id) do nothing;`);
   psql(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'seed', 'templates.sql'), 'utf8'));
   ok(psql('select count(*) from public.trip_templates') === '10', '0 模板寫入資料庫（10 份）');
+  for(const name of ['template-details.sql','template-reference-info.sql']) psql(fs.readFileSync(path.join(__dirname,'..','supabase','seed',name),'utf8'));
+  ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.kind='lodging' and i.end_day_id is not null") === '7','0 原規劃7張跨夜住宿已補登');
+  ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.extra?'site_url'") === '27','0 官方參考資訊已補登');
+  ok(psql("select count(*) from public.trip_items i join public.trip_templates m on m.trip_id=i.trip_id where m.enabled and i.extra?'map_url'") === '112','0 地圖搜尋連結已補登');
+
   const tplId = psql(`select id from public.trips where title = '釜山·大邱·慶州'`);
   const hkId = psql(`select id from public.trips where title = '香港市區＋迪士尼'`);
 
