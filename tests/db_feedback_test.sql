@@ -54,6 +54,12 @@ insert into ctx values ('t0',(select visited_at::text from public.trip_items whe
 select public.set_visit(pg_temp.c('a_i')::uuid,'went',150000);
 select pg_temp.check_ok((select visited_at::text from public.trip_items where id=pg_temp.c('a_i')::uuid)=pg_temp.c('t0'),'first visit timestamp stays');
 select pg_temp.check_ok(i->>'stay_min'='90' and i?'visited_at' and not(i?'visit_by'),'member visibility') from jsonb_array_elements(public.get_trip(pg_temp.c('a')::uuid)->'items') i where i->>'id'=pg_temp.c('a_i');
+select pg_temp.check_ok(not has_column_privilege('authenticated','public.trip_items','visit_by','select'),'actor column not readable');
+select pg_temp.check_ok(not has_column_privilege('anon','public.trip_items','visit_by','select'),'anonymous actor column not readable');
+select pg_temp.check_ok(has_column_privilege('authenticated','public.trip_items','stay_min','select'),'ordinary experience column still readable');
+select pg_temp.reject('select visit_by from public.trip_items','permission denied');
+select pg_temp.check_ok(not (public.update_item(pg_temp.c('a_i')::uuid,'{}'::jsonb)->'item'?'visit_by'),'update RPC hides actor');
+select pg_temp.check_ok(not(i?'visit_by'),'export hides actor') from jsonb_array_elements(public.export_my_data()->'trips') tr cross join lateral jsonb_array_elements(tr->'items') i where i->>'id'=pg_temp.c('a_i');
 -- Additional receipt replay is tested here, with the same arguments.
 do $$ declare a jsonb; b jsonb; args jsonb:=jsonb_build_object('p_item',pg_temp.c('a_i'),'p_stay_min',90,'p_queue_min',20);
 begin
