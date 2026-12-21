@@ -4,7 +4,7 @@
 const legacyTrip='d3600000-0000-4000-8000-000000000001',user='d3600000-0000-4000-8000-000000000002';
 const templates=window.TS_DEMO_TEMPLATES;
 const idFor=s=>'d3600000-0000-4000-8001-'+String(s.sort).padStart(12,'0');
-const url=new URL(location.href), requested=url.searchParams.get(storageKey);
+const url=new URL(location.href), requested=url.searchParams.get('trip');
 const spec=templates.find(s=>idFor(s)===requested)||templates.find(s=>s.place_slug==='tnn');
 const trip=requested===legacyTrip?legacyTrip:idFor(spec);
 const storageKey=trip===legacyTrip?'trip':'template:'+trip;
@@ -39,7 +39,7 @@ function seed(){
  return d;
 }
 function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open('travelstudio-demo-v36',1);r.onupgradeneeded=()=>r.result.createObjectStore('demo');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-async function transaction(fn){const d=await db();try{return await new Promise((resolve,reject)=>{const tx=d.transaction('demo','readwrite'),s=tx.objectStore('demo');let result;const r=s.get('trip');r.onsuccess=()=>{try{const state=r.result||seed();result=fn(state);s.put(state,storageKey);}catch(e){tx.abort();reject(e);}};tx.oncomplete=()=>resolve(copy(result??null));tx.onabort=tx.onerror=()=>reject(tx.error||Error('demo_storage'));});}finally{d.close();}}
+async function transaction(fn){const d=await db();try{return await new Promise((resolve,reject)=>{const tx=d.transaction('demo','readwrite'),s=tx.objectStore('demo');let result;const r=s.get(storageKey);r.onsuccess=()=>{try{const state=r.result||seed();result=fn(state);s.put(state,storageKey);}catch(e){tx.abort();reject(e);}};tx.oncomplete=()=>resolve(copy(result??null));tx.onabort=tx.onerror=()=>reject(tx.error||Error('demo_storage'));});}finally{d.close();}}
 function action(d,name,a){
  const find=id=>{const x=d.items.find(x=>x.id===id);if(!x)throw Error('not_found');return x;};
  const day=id=>{const x=d.days.find(x=>x.id===id);if(!x)throw Error('not_found');return x;};
